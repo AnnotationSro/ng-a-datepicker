@@ -13,7 +13,14 @@
         <span class="fas fa-chevron-left"></span>
       </button>
 
-      <span class="ng-date-popup--modern-month">{{ viewDate | date: 'LLLL y' }}</span>
+      <span class="ng-date-popup--modern-month">{{ viewDate | date: 'LLLL' }}</span>
+
+      <input
+        type="number"
+        class="form-control form-control-sm ng-date-popup--modern-year-input"
+        [ngModel]="viewDate.getFullYear()"
+        (ngModelChange)="setYear($event)"
+      />
 
       <button (click)="addMonth()" type="button" class="btn ng-date-popup--modern-nav-btn" [disabled]="wouldBeOutOfBounds(true)">
         <span class="fas fa-chevron-right"></span>

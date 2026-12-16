@@ -274,7 +274,7 @@ $ng-a-datepicker-modern-panel-spacing: 1rem !default;
 
 $ng-a-datepicker-modern-calendar-grid-gap: 2px 0 !default;
 
-$ng-a-datepicker-modern-day-size: 2.55rem !default;
+$ng-a-datepicker-modern-day-size: 2.5rem !default;
 $ng-a-datepicker-modern-day-radius: 50% !default;
 
 $ng-a-datepicker-modern-nav-size: 2rem !default;
@@ -283,7 +283,7 @@ $ng-a-datepicker-modern-nav-border-radius: 50% !default;
 $ng-a-datepicker-modern-time-input-width: 3.25rem !default;
 
 $ng-a-datepicker-modern-weekday-font-size: .675rem !default;
-$ng-a-datepicker-modern-weekday-font-weight: 700 !default;
+$ng-a-datepicker-modern-weekday-font-weight: 800 !default;
 $ng-a-datepicker-modern-weekday-text-color: $ng-a-datepicker-modern-text-muted !default;
 
 $ng-a-datepicker-modern-day-font-size: .775rem !default;
@@ -318,6 +318,8 @@ $ng-a-datepicker-modern-in-range-bg: $ng-a-datepicker-modern-active-bg !default;
 $ng-a-datepicker-modern-in-range-active-text-color: $ng-a-datepicker-modern-active-text-color !default;
 $ng-a-datepicker-modern-in-range-active-font-weight: 800 !default;
 $ng-a-datepicker-modern-in-range-bg-transparency: .12 !default;
+// Radius of the range band's ends at row edges; keep it in step with $ng-a-datepicker-modern-day-radius.
+$ng-a-datepicker-modern-range-band-radius: calc(#{$ng-a-datepicker-modern-day-size} / 2) !default;
 
 
 $ng-a-datepicker-btn-radius: .25rem !default;
@@ -424,6 +426,7 @@ $ng-a-datepicker-modern-input-padding: .350rem .75rem !default;
       height: $ng-a-datepicker-modern-day-size;
       border-radius: $ng-a-datepicker-modern-day-radius;
       padding: 0;
+      margin: 0 auto;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -471,74 +474,69 @@ $ng-a-datepicker-modern-input-padding: .350rem .75rem !default;
   }
 
   .ng-date-popup--modern-day-cell {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
+
+    .btn {
+      position: relative;
+      z-index: 1;
+    }
   }
 
+  // The range band is painted on the cell rather than the button: the button is narrower than its
+  // grid column, so a band drawn on the buttons would leave gaps between days.
   .ng-date-popup--modern-day-cell-in-range {
-    .btn {
-      border-radius: 0;
+    &::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: $ng-a-datepicker-modern-day-size;
+      transform: translateY(-50%);
       background: rgba($ng-a-datepicker-modern-in-range-bg, $ng-a-datepicker-modern-in-range-bg-transparency);
     }
 
-    &.ng-date-popup--modern-day-cell-range-start {
-      .btn {
-        border-radius: $ng-a-datepicker-modern-day-radius 0 0 $ng-a-datepicker-modern-day-radius;
-        background: $ng-a-datepicker-modern-in-range-bg;
-        color: $ng-a-datepicker-modern-in-range-active-text-color;
-        font-weight: $ng-a-datepicker-modern-in-range-active-font-weight;
-
-        &:hover {
-          background: $ng-a-datepicker-modern-active-bg-hover;
-        }
-      }
-
-      &.ng-date-popup--modern-day-cell-range-end {
-        .btn {
-          border-radius: $ng-a-datepicker-modern-day-radius;
-        }
-      }
+    &:nth-child(7n+1)::before {
+      left: calc(50% - #{$ng-a-datepicker-modern-day-size} / 2);
+      border-top-left-radius: $ng-a-datepicker-modern-range-band-radius;
+      border-bottom-left-radius: $ng-a-datepicker-modern-range-band-radius;
     }
 
+    &:nth-child(7n)::before {
+      right: calc(50% - #{$ng-a-datepicker-modern-day-size} / 2);
+      border-top-right-radius: $ng-a-datepicker-modern-range-band-radius;
+      border-bottom-right-radius: $ng-a-datepicker-modern-range-band-radius;
+    }
+
+    &.ng-date-popup--modern-day-cell-range-start::before {
+      left: 50%;
+    }
+
+    &.ng-date-popup--modern-day-cell-range-end::before {
+      right: 50%;
+    }
+
+    &.ng-date-popup--modern-day-cell-range-start.ng-date-popup--modern-day-cell-range-end::before,
+    &.ng-date-popup--modern-day-cell-range-start:nth-child(7n)::before,
+    &.ng-date-popup--modern-day-cell-range-end:nth-child(7n+1)::before {
+      display: none;
+    }
+
+    &.ng-date-popup--modern-day-cell-range-start,
     &.ng-date-popup--modern-day-cell-range-end {
       .btn {
-        border-radius: 0 $ng-a-datepicker-modern-day-radius $ng-a-datepicker-modern-day-radius 0;
         background: $ng-a-datepicker-modern-in-range-bg;
         color: $ng-a-datepicker-modern-in-range-active-text-color;
         font-weight: $ng-a-datepicker-modern-in-range-active-font-weight;
-
 
         &:hover {
           background: $ng-a-datepicker-modern-active-bg-hover;
         }
       }
     }
-
-    &:nth-child(7n+1) {
-      .btn {
-        border-radius: $ng-a-datepicker-modern-day-radius 0 0 $ng-a-datepicker-modern-day-radius;
-      }
-
-      &.ng-date-popup--modern-day-cell-range-end {
-        .btn {
-          border-radius: $ng-a-datepicker-modern-day-radius;
-        }
-      }
-    }
-
-    &:nth-child(7n) {
-      .btn {
-        border-radius: 0 $ng-a-datepicker-modern-day-radius $ng-a-datepicker-modern-day-radius 0;
-      }
-
-      &.ng-date-popup--modern-day-cell-range-start {
-        .btn {
-          border-radius: $ng-a-datepicker-modern-day-radius;
-        }
-      }
-    }
-
   }
 
   .ng-date-popup--modern-separator {

@@ -12,10 +12,13 @@
       <button (click)="removeMonth()" type="button" class="ng-date-popup--prev" [disabled]="wouldBeOutOfBounds(false)">
         <span class="fas fa-chevron-left"></span>
       </button>
-      <span class="ng-date-popup--month">{{ viewDate | date: 'LLLL y' }}</span>
+      <span class="ng-date-popup--month">{{ viewDate | date: 'LLLL' }}</span>
       <button (click)="addMonth()" type="button" class="ng-date-popup--next" [disabled]="wouldBeOutOfBounds(true)">
         <span class="fas fa-chevron-right"></span>
       </button>
+      &nbsp;
+
+      <input type="number" class="ng-date-popup--year" [ngModel]="viewDate.getFullYear()" (ngModelChange)="setYear($event)" />
     </div>
 
     <div class="ng-date-popup--date">
