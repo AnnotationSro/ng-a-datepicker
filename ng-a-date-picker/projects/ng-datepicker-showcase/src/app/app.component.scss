@@ -125,6 +125,11 @@ input[ngDate] {
   margin-bottom: 12px;
 }
 
+.example--column {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
 .example__input {
   border: 1px solid var(--sc-border-color);
   border-radius: var(--sc-radius);

@@ -33,6 +33,17 @@ $border-color-shadow: #3facf5 !default;
   &.position-bottom-hidden {
     opacity: 0;
   }
+
+  &.position-inline {
+    position: static;
+    margin-top: 5px;
+    z-index: auto;
+  }
+
+  &.ng-date-popup--disabled {
+    opacity: .5;
+    pointer-events: none;
+  }
 }
 
 .ng-date-popup--header {

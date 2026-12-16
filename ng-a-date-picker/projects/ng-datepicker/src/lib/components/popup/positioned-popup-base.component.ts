@@ -57,10 +57,13 @@ export const positionUtils = {
 export abstract class PositionedPopupBase<TApi extends PopupHostApi> implements OnDestroy {
   @Input() appendTo: string;
   @Input() popupId: string;
+  /** Rendered in the page flow below the input and always open, instead of as a floating popup. */
+  @Input() inline = false;
+  @Input() isDisabled = false;
 
   @ViewChild('popupRoot') popupRootRef: ElementRef<HTMLElement>;
 
-  public position: 'top' | 'bottom' | 'bottom-hidden' = 'bottom';
+  public position: 'top' | 'bottom' | 'bottom-hidden' | 'inline' = 'bottom';
   public popupLeft: number;
   public popupTop: number;
 

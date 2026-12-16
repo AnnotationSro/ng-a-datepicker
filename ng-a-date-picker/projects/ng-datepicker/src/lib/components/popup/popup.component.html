@@ -4,7 +4,8 @@
     class="ng-date-popup position-{{ position }}"
     [style.left.px]="popupLeft"
     [style.top.px]="popupTop"
-    role="dialog"
+    [class.ng-date-popup--disabled]="isDisabled"
+    [attr.role]="inline ? null : 'dialog'"
     aria-label="Choose date"
     *ngIf="isOpen"
   >

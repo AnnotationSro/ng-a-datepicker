@@ -265,4 +265,88 @@
       <span class="status-pill">end: {{ dateRangeModern?.end }}</span>
     </div>
   </section>
+
+  <section class="card">
+    <h2 class="card__title">Inline calendar <span class="card__badge">[inline]="true"</span></h2>
+    <pre class="card__code">displayFormat: 'dd.MM.yyyy', inline: true</pre>
+
+    <div class="example example--column">
+      <input
+        type="text"
+        class="example__input"
+        [(ngModel)]="inlineDate"
+        [ngDate]="ngDateConfClearable"
+        [inline]="true"
+        [clearable]="true"
+      />
+    </div>
+
+    <div class="example__status">
+      <span class="status-pill">value: {{ inlineDate }}</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="card__title">Inline calendar - modern theme <span class="card__badge">[inline]="true" + [modernTheme]="true"</span></h2>
+    <pre class="card__code">displayFormat: 'dd.MM.yyyy', inline: true, modernTheme: true</pre>
+
+    <div class="example example--column">
+      <input
+        type="text"
+        class="example__input"
+        [(ngModel)]="inlineDateModern"
+        [ngDate]="ngDateConfClearable"
+        [inline]="true"
+        [modernTheme]="true"
+        [clearable]="true"
+      />
+    </div>
+
+    <div class="example__status">
+      <span class="status-pill">value: {{ inlineDateModern }}</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="card__title">Inline date range <span class="card__badge">[ngDateRange] + [inline]="true"</span></h2>
+    <pre class="card__code">displayFormat: 'dd.MM.yyyy', inline: true</pre>
+
+    <div class="example example--column">
+      <input
+        type="text"
+        class="example__input"
+        [(ngModel)]="inlineRange"
+        [ngDateRange]="ngDateRangeConf"
+        [inline]="true"
+        [clearable]="true"
+      />
+    </div>
+
+    <div class="example__status">
+      <span class="status-pill">start: {{ inlineRange?.start }}</span>
+      <span class="status-pill">end: {{ inlineRange?.end }}</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="card__title">Inline date range - modern theme <span class="card__badge">[ngDateRange] + [inline]="true" + [modernTheme]="true"</span></h2>
+    <pre class="card__code">displayFormat: 'dd.MM.yyyy', inline: true, modernTheme: true</pre>
+
+    <div class="example example--column">
+      <input
+        type="text"
+        class="example__input"
+        [(ngModel)]="inlineRangeModern"
+        [ngDateRange]="ngDateRangeConf"
+        [inline]="true"
+        [modernTheme]="true"
+        [clearable]="true"
+      />
+    </div>
+
+    <div class="example__status">
+      <span class="status-pill">start: {{ inlineRangeModern?.start }}</span>
+      <span class="status-pill">end: {{ inlineRangeModern?.end }}</span>
+    </div>
+  </section>
 </div>

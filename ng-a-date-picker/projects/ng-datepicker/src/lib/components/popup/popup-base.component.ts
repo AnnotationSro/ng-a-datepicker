@@ -73,6 +73,15 @@ export abstract class PopupBaseComponent extends PositionedPopupBase<NgDateDirec
 
   ngOnInit(): void {
     this.localizeComponent();
+
+    if (this.inline) {
+      // Arrow-key calendar navigation is left out inline: it would take the arrow keys away from editing the input text.
+      this.isOpen = true;
+      this.position = 'inline';
+      this.syncFromInput();
+      return;
+    }
+
     this.ngDateDirective.addEventListenerToInput('pointerup', this.onInputTouch);
     this.ngDateDirective.addEventListenerToInput('keydown', this.onInputKeydown);
     this.movePopupIfAppended();
@@ -173,12 +182,7 @@ export abstract class PopupBaseComponent extends PositionedPopupBase<NgDateDirec
   private onInputTouch = () => {
     document.removeEventListener('pointerdown', this.onFocusOut);
 
-    this.pendingCommit = false;
-    this.realVal = this.getClosestAllowedDate(this.ngDateDirective.readValue().dtValue);
-    this.val = this.realVal;
-    this.focusedDate = this.realVal || this._today;
-
-    this.readDays();
+    this.syncFromInput();
     this.isOpen = true;
     this.ngDateDirective.setAriaExpanded(true);
     this.updateAriaActiveDescendant();
@@ -194,7 +198,21 @@ export abstract class PopupBaseComponent extends PositionedPopupBase<NgDateDirec
     document.addEventListener('pointerdown', this.onFocusOut);
   };
 
+  /** Discards anything staged and shows the input's current value. */
+  syncFromInput(): void {
+    this.pendingCommit = false;
+    this.realVal = this.getClosestAllowedDate(this.ngDateDirective.readValue().dtValue);
+    this.val = this.realVal;
+    this.focusedDate = this.realVal || this._today;
+    this.readDays();
+  }
+
   private closePopupInternal(): void {
+    if (this.inline) {
+      this.ngDateDirective.onTouched();
+      return;
+    }
+
     this.isOpen = false;
     this.ngDateDirective.setAriaExpanded(false);
     this.ngDateDirective.setAriaActiveDescendant(null);

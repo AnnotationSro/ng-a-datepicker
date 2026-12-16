@@ -64,6 +64,15 @@ export abstract class RangePopupBaseComponent extends PositionedPopupBase<NgDate
 
   ngOnInit(): void {
     this.localizeComponent();
+
+    if (this.inline) {
+      // Arrow-key calendar navigation is left out inline: it would take the arrow keys away from editing the input text.
+      this.isOpen = true;
+      this.position = 'inline';
+      this.syncFromInput();
+      return;
+    }
+
     this.ngDateRangeDirective.addEventListenerToInput('pointerup', this.onInputTouch);
     this.ngDateRangeDirective.addEventListenerToInput('keydown', this.onInputKeydown);
     this.movePopupIfAppended();
@@ -124,7 +133,35 @@ export abstract class RangePopupBaseComponent extends PositionedPopupBase<NgDate
     document.addEventListener('pointerdown', this.onFocusOut);
   };
 
+  /**
+   * Discards anything staged and shows the input's current range. The view only moves when neither
+   * end of the range is in the displayed month, so committing the first click of a selection made
+   * in another month doesn't jump the calendar away from where the user is picking the second one.
+   */
+  syncFromInput(): void {
+    const current = this.ngDateRangeDirective.readValue().dtValue;
+    this.rangeStart = current?.start ?? null;
+    this.rangeEnd = current?.end ?? null;
+    this.pendingRange = null;
+    this.hoverDate = null;
+
+    if (!this.isInViewMonth(this.rangeStart) && !this.isInViewMonth(this.rangeEnd)) {
+      this._viewDate = new Date(this.rangeStart || this._today);
+    }
+    this.focusedDate = this.rangeStart || this._today;
+    this.readDays();
+  }
+
+  private isInViewMonth(date: Date | null): boolean {
+    return !!date && date.getFullYear() === this.viewDate.getFullYear() && date.getMonth() === this.viewDate.getMonth();
+  }
+
   private closePopupInternal(): void {
+    if (this.inline) {
+      this.ngDateRangeDirective.onTouched();
+      return;
+    }
+
     this.isOpen = false;
     this.ngDateRangeDirective.setAriaExpanded(false);
     this.ngDateRangeDirective.setAriaActiveDescendant(null);

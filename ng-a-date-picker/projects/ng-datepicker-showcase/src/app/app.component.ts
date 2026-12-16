@@ -78,6 +78,11 @@ export class AppComponent {
     displayFormat: 'dd.MM.yyyy',
   };
 
+  inlineDate: Date | null = new Date();
+  inlineDateModern: Date | null = new Date();
+  inlineRange: DateRange = { start: null, end: null };
+  inlineRangeModern: DateRange = { start: null, end: null };
+
   log($event: Event) {
     // console.log('change');
     // console.log($event);

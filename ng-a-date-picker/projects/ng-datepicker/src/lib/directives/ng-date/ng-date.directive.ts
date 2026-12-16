@@ -66,6 +66,8 @@ export class NgDateDirective implements ControlValueAccessor, HasNgDateConf, NgD
   @Input() disablePopup: boolean = false;
   @Input() disableSelectOnFocus: boolean = false;
   @Input() keepOpen: boolean = false;
+  /** Shows the calendar permanently below the input instead of as a popup. */
+  @Input() inline: boolean = false;
   @Input() timeStep: number = 1;
   @Input() showActionButtons: boolean = false;
   @Input() appendTo: string;
@@ -156,12 +158,16 @@ export class NgDateDirective implements ControlValueAccessor, HasNgDateConf, NgD
       this.popupComponent.instance.keepOpen = this.keepOpen;
       this.popupComponent.instance.timeStep = this.timeStep;
       this.popupComponent.instance.showActionButtons = this.showActionButtons;
-      this.popupComponent.instance.appendTo = this.appendTo;
+      this.popupComponent.instance.appendTo = this.inline ? undefined : this.appendTo;
+      this.popupComponent.instance.inline = this.inline;
+      this.popupComponent.instance.isDisabled = `${this.disabled}` === 'true';
       this.popupComponent.instance.popupId = this.popupId;
 
-      this._renderer.setAttribute(this.elementRef.nativeElement, 'aria-haspopup', 'dialog');
+      if (!this.inline) {
+        this._renderer.setAttribute(this.elementRef.nativeElement, 'aria-haspopup', 'dialog');
+        this._renderer.setAttribute(this.elementRef.nativeElement, 'aria-expanded', 'false');
+      }
       this._renderer.setAttribute(this.elementRef.nativeElement, 'aria-controls', this.popupId);
-      this._renderer.setAttribute(this.elementRef.nativeElement, 'aria-expanded', 'false');
       this._renderer.setAttribute(this.popupComponent.location.nativeElement, 'id', this.popupId);
 
       if (this.minDate) {
@@ -180,6 +186,8 @@ export class NgDateDirective implements ControlValueAccessor, HasNgDateConf, NgD
 
   ngOnChanges(changes: SimpleChanges) {
     if (this.popupComponent && changes.disabled?.previousValue !== changes.disabled?.currentValue) {
+      this.popupComponent.instance.isDisabled = `${this.disabled}` === 'true';
+
       if (`${this.disabled}` === 'true') {
         this.popupComponent.instance.ngOnDestroy();
         // alternative
@@ -289,7 +297,11 @@ export class NgDateDirective implements ControlValueAccessor, HasNgDateConf, NgD
     this._renderer.setProperty(this.elementRef.nativeElement, 'value', this.valueFormatter(value));
 
     if (this.popupComponent?.instance) {
-      this.popupComponent.instance.val = this.readValue().dtValue;
+      if (this.inline) {
+        this.popupComponent.instance.syncFromInput();
+      } else {
+        this.popupComponent.instance.val = this.readValue().dtValue;
+      }
     }
 
     this.updateClearButtonVisibility();
@@ -297,6 +309,10 @@ export class NgDateDirective implements ControlValueAccessor, HasNgDateConf, NgD
 
   setDisabledState(isDisabled: boolean): void {
     this._renderer.setProperty(this.elementRef.nativeElement, 'disabled', isDisabled);
+
+    if (this.popupComponent) {
+      this.popupComponent.instance.isDisabled = isDisabled;
+    }
 
     if (this.clearBtnEl) {
       this._renderer.setProperty(this.clearBtnEl, 'disabled', isDisabled);
@@ -316,7 +332,7 @@ export class NgDateDirective implements ControlValueAccessor, HasNgDateConf, NgD
 
   @HostListener('blur', ['$event.target.value'])
   _handleBlur(value) {
-    if (!this.popupComponent?.instance?.isOpen) {
+    if (!this.popupComponent?.instance?.isOpen || this.inline) {
       this.onTouched();
     }
 
