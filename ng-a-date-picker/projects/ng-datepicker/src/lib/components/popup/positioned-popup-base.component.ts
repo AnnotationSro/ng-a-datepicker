@@ -1,4 +1,4 @@
-import { Directive, ElementRef, Input, OnDestroy, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Directive, ElementRef, inject, Input, OnDestroy, ViewChild } from '@angular/core';
 
 /**
  * The subset of directive-side behavior any popup (single-date or range) needs regardless of its
@@ -60,11 +60,14 @@ export abstract class PositionedPopupBase<TApi extends PopupHostApi> implements 
 
   @ViewChild('popupRoot') popupRootRef: ElementRef<HTMLElement>;
 
-  public position: 'top' | 'bottom' = 'bottom';
+  public position: 'top' | 'bottom' | 'bottom-hidden' = 'bottom';
   public popupLeft: number;
   public popupTop: number;
 
   protected abstract get directiveApi(): TApi;
+
+  private readonly changeDetector = inject(ChangeDetectorRef);
+  private pendingPositionFrame: number | null = null;
 
   constructor(protected _elementRef: ElementRef<HTMLElement>) {}
 
@@ -86,7 +89,43 @@ export abstract class PositionedPopupBase<TApi extends PopupHostApi> implements 
     this.popupTop = top;
     this.popupLeft = left;
     this.position = position;
+    this.changeDetector.markForCheck();
   };
+
+  /**
+   * Keeps the popup hidden until `#popupRoot` exists, then measures and positions it. When that
+   * element gets rendered depends on the host app's change detection (e.g. `eventCoalescing`
+   * defers it to an animation frame, after a plain `setTimeout`), so retry once per frame instead
+   * of assuming a single tick is enough. Falls back to a visible 'bottom' so the popup can never
+   * stay stuck at opacity 0.
+   */
+  protected positionAfterRender(): void {
+    const MAX_RENDER_WAIT_FRAMES = 10;
+    let framesLeft = MAX_RENDER_WAIT_FRAMES;
+
+    this.cancelPendingPosition();
+    this.position = 'bottom-hidden';
+
+    const attempt = () => {
+      this.pendingPositionFrame = null;
+      if (this.popupRootRef?.nativeElement) {
+        this.recomputePosition();
+      } else if (framesLeft-- > 0) {
+        this.pendingPositionFrame = requestAnimationFrame(attempt);
+      } else {
+        this.position = 'bottom';
+        this.changeDetector.markForCheck();
+      }
+    };
+    this.pendingPositionFrame = requestAnimationFrame(attempt);
+  }
+
+  private cancelPendingPosition(): void {
+    if (this.pendingPositionFrame !== null) {
+      cancelAnimationFrame(this.pendingPositionFrame);
+      this.pendingPositionFrame = null;
+    }
+  }
 
   protected addPositionListeners(): void {
     window.addEventListener('scroll', this.recomputePosition, { capture: true, passive: true });
@@ -94,6 +133,7 @@ export abstract class PositionedPopupBase<TApi extends PopupHostApi> implements 
   }
 
   protected removePositionListeners(): void {
+    this.cancelPendingPosition();
     window.removeEventListener('scroll', this.recomputePosition, { capture: true } as any);
     window.removeEventListener('resize', this.recomputePosition as any);
   }

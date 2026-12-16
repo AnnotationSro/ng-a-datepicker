@@ -188,11 +188,7 @@ export abstract class PopupBaseComponent extends PositionedPopupBase<NgDateDirec
     // alone - that only worked by coincidence for plain block-flow markup, and broke (shifted by
     // the input's own width) whenever the input sat inside a flex/grid/inline parent, since the
     // wrapper is a DOM sibling that gets its own slot in those layout modes.
-    this.position = (<unknown>'bottom-hidden') as any; // reset position, avoid a flash before measuring
-    setTimeout(() => {
-      // wait for render
-      this.recomputePosition();
-    });
+    this.positionAfterRender();
     this.addPositionListeners();
 
     document.addEventListener('pointerdown', this.onFocusOut);

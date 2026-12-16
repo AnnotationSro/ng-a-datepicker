@@ -118,10 +118,7 @@ export abstract class RangePopupBaseComponent extends PositionedPopupBase<NgDate
     this.ngDateRangeDirective.setAriaExpanded(true);
     this.updateAriaActiveDescendant();
 
-    this.position = (<unknown>'bottom-hidden') as any; // reset position, avoid a flash before measuring
-    setTimeout(() => {
-      this.recomputePosition();
-    });
+    this.positionAfterRender();
     this.addPositionListeners();
 
     document.addEventListener('pointerdown', this.onFocusOut);
@@ -221,6 +218,27 @@ export abstract class RangePopupBaseComponent extends PositionedPopupBase<NgDate
     if (this.rangeStart && !this.rangeEnd) {
       this.hoverDate = date;
     }
+  }
+
+  setYear(year: number): void {
+    if (!Number.isInteger(year)) return;
+
+    // setFullYear, unlike the Date constructor, doesn't map years 0-99 to 1900-1999 (typing "2" on the way to "2025")
+    const month = this.viewDate.getMonth();
+    let viewDate = new Date(0);
+    viewDate.setFullYear(year, month, 1);
+    viewDate.setHours(0, 0, 0, 0);
+    const lastDayOfMonth = new Date(viewDate);
+    lastDayOfMonth.setFullYear(year, month + 1, 0);
+
+    if (this.maxDate && viewDate > this.maxDate) {
+      viewDate = new Date(this.maxDate.getFullYear(), this.maxDate.getMonth(), 1);
+    } else if (this.minDate && lastDayOfMonth < this.minDate) {
+      viewDate = new Date(this.minDate.getFullYear(), this.minDate.getMonth(), 1);
+    }
+
+    this._viewDate = viewDate;
+    this.readDays();
   }
 
   addMonth(): void {
