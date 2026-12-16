@@ -138,6 +138,18 @@ input[ngDate] {
   }
 }
 
+// for demos too wide to fit two side by side (e.g. an inline multi-month calendar)
+.compare--stacked {
+  grid-template-columns: minmax(0, 1fr);
+
+  .compare__col + .compare__col {
+    border-left: 0;
+    padding-left: 0;
+    border-top: 1px dashed var(--sc-border-color);
+    padding-top: 24px;
+  }
+}
+
 .compare__col {
   display: flex;
   flex-direction: column;
@@ -195,6 +207,12 @@ input[ngDate] {
   border: 1px dashed var(--sc-text-muted);
   border-radius: var(--sc-radius);
   padding: 6px;
+}
+
+.example__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .example__status {

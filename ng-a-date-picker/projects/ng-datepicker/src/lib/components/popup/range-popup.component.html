@@ -5,57 +5,93 @@
     [style.left.px]="popupLeft"
     [style.top.px]="popupTop"
     [class.ng-date-popup--disabled]="isDisabled"
+    [class.ng-date-popup--multi-month]="monthCount > 1"
+    [style.--ng-date-month-count]="monthCount"
+    [class.ng-date-popup--with-presets]="resolvedPresets.length > 0"
     [attr.role]="inline ? null : 'dialog'"
     aria-label="Choose date range"
     *ngIf="isOpen"
   >
-    <div class="ng-date-popup--header">
-      <button (click)="removeMonth()" type="button" class="ng-date-popup--prev" [disabled]="wouldBeOutOfBounds(false)">
-        <span class="fas fa-chevron-left"></span>
+    <div
+      class="ng-date-popup--presets"
+      *ngIf="resolvedPresets.length > 0"
+      role="group"
+      [attr.aria-labelledby]="popupId + '-presets-title'"
+    >
+      <div class="ng-date-popup--presets-title" [id]="popupId + '-presets-title'">{{ presetsTitle }}</div>
+      <button
+        *ngFor="let item of resolvedPresets"
+        type="button"
+        class="ng-date-popup--preset"
+        [class.ng-date-popup--preset-active]="isPresetActive(item)"
+        [attr.aria-pressed]="isPresetActive(item)"
+        [disabled]="isPresetDisabled(item)"
+        (click)="applyPreset(item)"
+      >
+        {{ item.preset.label }}
       </button>
-      <span class="ng-date-popup--month">{{ viewDate | date: 'LLLL' }}</span>
-      <button (click)="addMonth()" type="button" class="ng-date-popup--next" [disabled]="wouldBeOutOfBounds(true)">
-        <span class="fas fa-chevron-right"></span>
-      </button>
-      &nbsp;
-
-      <input type="number" class="ng-date-popup--year" [ngModel]="viewDate.getFullYear()" (ngModelChange)="setYear($event)" />
     </div>
 
-    <div class="ng-date-popup--date">
-      <div class="ng-date-popup--days">
-        <div *ngFor="let day of localizedDays">{{ day }}</div>
+    <div class="ng-date-popup--body">
+      <div class="ng-date-popup--header">
+        <button (click)="removeMonth()" type="button" class="ng-date-popup--prev" [disabled]="wouldBeOutOfBounds(false)">
+          <span class="fas fa-chevron-left"></span>
+        </button>
+        <span class="ng-date-popup--month">{{ viewDate | date : 'LLLL' }}</span>
+        <button (click)="addMonth()" type="button" class="ng-date-popup--next" [disabled]="wouldBeOutOfBounds(true)">
+          <span class="fas fa-chevron-right"></span>
+        </button>
+        &nbsp;
+
+        <input type="number" class="ng-date-popup--year" [ngModel]="viewDate.getFullYear()" (ngModelChange)="setYear($event)" />
       </div>
 
-      <div class="ng-date-popup--date-row" role="grid">
-        <ng-container *ngFor="let day of days">
-          <div
-            [id]="popupId + '-day-' + day.date.getTime()"
-            class="ng-date-popup--date-day"
-            role="gridcell"
-            [attr.aria-selected]="isRangeStart(day.date) || isRangeEnd(day.date)"
-            [attr.aria-disabled]="isOutOfBounds(day.date)"
-            [attr.aria-label]="day.date | date: 'fullDate'"
-            [ngClass]="{
-              'ng-date-popup--date-weekend': !day.currentMonth,
-              'ng-date-popup--date-disabled': isOutOfBounds(day.date),
-              'ng-date-popup--date-active': isRangeStart(day.date) || isRangeEnd(day.date),
-              'ng-date-popup--date-range-in-range': isInRange(day.date),
-              'ng-date-popup--date-focused': isFocused(day.date)
-            }"
-            (click)="!isOutOfBounds(day.date) && setDate(day.date)"
-            (mouseenter)="onDayHover(day.date)"
-          >
-            {{ day.day }}
+      <div class="ng-date-popup--date ng-date-popup--months">
+        <div class="ng-date-popup--month-view" *ngFor="let view of monthViews">
+          <div class="ng-date-popup--month-caption" *ngIf="monthCount > 1">{{ view.month | date : 'LLLL y' }}</div>
+
+          <div class="ng-date-popup--days">
+            <div *ngFor="let day of localizedDays">{{ day }}</div>
           </div>
-          <div class="ng-date-popup--date-row-separator" *ngIf="day.dayOfWeek === 6"></div>
-        </ng-container>
-      </div>
-    </div>
 
-    <div class="ng-date-popup--footer" *ngIf="showActionButtons">
-      <button type="button" class="ng-date-popup--btn ng-date-popup--btn-close" (click)="closePopup()">Close</button>
-      <button type="button" class="ng-date-popup--btn ng-date-popup--btn-apply" (click)="apply()">Apply</button>
+          <div class="ng-date-popup--date-row" role="grid">
+            <ng-container *ngFor="let day of view.days">
+              <!-- with several months, days spilling over from a neighbouring month are left blank: that month shows them itself -->
+              <div
+                *ngIf="!day.currentMonth && monthCount > 1"
+                class="ng-date-popup--date-day ng-date-popup--date-placeholder"
+                aria-hidden="true"
+              ></div>
+              <div
+                *ngIf="day.currentMonth || monthCount === 1"
+                [id]="popupId + '-day-' + day.date.getTime()"
+                class="ng-date-popup--date-day"
+                role="gridcell"
+                [attr.aria-selected]="isRangeStart(day.date) || isRangeEnd(day.date)"
+                [attr.aria-disabled]="isOutOfBounds(day.date)"
+                [attr.aria-label]="day.date | date : 'fullDate'"
+                [ngClass]="{
+                  'ng-date-popup--date-weekend': !day.currentMonth,
+                  'ng-date-popup--date-disabled': isOutOfBounds(day.date),
+                  'ng-date-popup--date-active': isRangeStart(day.date) || isRangeEnd(day.date),
+                  'ng-date-popup--date-range-in-range': isInRange(day.date),
+                  'ng-date-popup--date-focused': isFocused(day.date)
+                }"
+                (click)="!isOutOfBounds(day.date) && setDate(day.date)"
+                (mouseenter)="onDayHover(day.date)"
+              >
+                {{ day.day }}
+              </div>
+              <div class="ng-date-popup--date-row-separator" *ngIf="day.dayOfWeek === 6"></div>
+            </ng-container>
+          </div>
+        </div>
+      </div>
+
+      <div class="ng-date-popup--footer" *ngIf="showActionButtons">
+        <button type="button" class="ng-date-popup--btn ng-date-popup--btn-close" (click)="closePopup()">Close</button>
+        <button type="button" class="ng-date-popup--btn ng-date-popup--btn-apply" (click)="apply()">Apply</button>
+      </div>
     </div>
   </div>
 </div>

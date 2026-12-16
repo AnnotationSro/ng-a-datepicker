@@ -3,6 +3,7 @@ import {
   ComponentRef,
   Directive,
   ElementRef,
+  EventEmitter,
   forwardRef,
   HostListener,
   Inject,
@@ -12,12 +13,15 @@ import {
   OnDestroy,
   OnInit,
   Optional,
+  Output,
   Renderer2,
+  RendererStyleFlags2,
   SimpleChanges,
   ViewContainerRef,
 } from '@angular/core';
 import { COMPOSITION_BUFFER_MODE, ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { BasicDateFormat } from '@annotation/ng-parse';
+import { DateRangePreset } from '../../model/ng-date-range-presets';
 import { NG_DATEPICKER_CONF } from '../../conf/ng-datepicker.conf.token';
 import { NgDatepickerConf } from '../../conf/ng-datepicker.conf';
 import { HtmlValueConfig, NgDateConfig } from '../../model/ng-date-public.model';
@@ -61,6 +65,13 @@ export class NgDateRangeDirective implements ControlValueAccessor, HasNgDateConf
   @Input() keepOpen: boolean = false;
   /** Shows the calendar permanently below the input instead of as a popup. */
   @Input() inline: boolean = false;
+  /** How many consecutive months the calendar shows side by side. */
+  @Input() months: number = 1;
+  /** Quick-pick buttons next to the calendar; falls back to `rangePresets` of NG_DATEPICKER_CONF. */
+  @Input() presets: DateRangePreset<unknown>[] | null = null;
+
+  /** Emits the `id` of a preset once its range is committed (on click, or on Apply with showActionButtons). */
+  @Output() presetSelected = new EventEmitter<any>();
   @Input() showActionButtons: boolean = false;
   @Input() appendTo: string;
   @Input() clearable: boolean = false;
@@ -141,11 +152,22 @@ export class NgDateRangeDirective implements ControlValueAccessor, HasNgDateConf
       this.popupComponent.instance.showActionButtons = this.showActionButtons;
       this.popupComponent.instance.appendTo = this.inline ? undefined : this.appendTo;
       this.popupComponent.instance.inline = this.inline;
+      this.popupComponent.instance.monthCount = this.monthCount;
+      this.popupComponent.instance.presets = this.resolvedPresets;
+      this.popupComponent.instance.presetsTitle = this.ngDatepickerConf?.labels?.rangePresets ?? 'Presets';
       this.popupComponent.instance.isDisabled = `${this.disabled}` === 'true';
       this.popupComponent.instance.popupId = this.popupId;
 
       if (this.inline) {
         this._renderer.addClass(this.elementRef.nativeElement, 'ng-date-input--inline');
+        this._renderer.addClass(this.popupComponent.location.nativeElement, 'ng-date-popup-host--inline');
+        if (this.resolvedPresets.length) {
+          this._renderer.addClass(this.elementRef.nativeElement, 'ng-date-input--inline-presets');
+        }
+        // lets the input's CSS width follow the calendar's, which grows with the month count
+        this._renderer.setStyle(this.elementRef.nativeElement, '--ng-date-month-count', String(this.monthCount), RendererStyleFlags2.DashCase);
+        // lets the CSS stack the months on narrow screens for the input too (media queries can't read the variable)
+        this._renderer.addClass(this.elementRef.nativeElement, `ng-date-input--months-${this.monthCount}`);
         if (this.modernTheme) {
           this._renderer.addClass(this.elementRef.nativeElement, 'ng-date-input--inline-modern');
         }
@@ -170,7 +192,20 @@ export class NgDateRangeDirective implements ControlValueAccessor, HasNgDateConf
     }
   }
 
+  private get resolvedPresets(): DateRangePreset<unknown>[] {
+    return this.presets ?? this.ngDatepickerConf?.rangePresets ?? [];
+  }
+
+  private get monthCount(): number {
+    const count = Math.floor(Number(this.months));
+    return count >= 1 ? count : 1;
+  }
+
   ngOnChanges(changes: SimpleChanges) {
+    if (this.popupComponent && changes.presets) {
+      this.popupComponent.instance.presets = this.resolvedPresets;
+    }
+
     if (this.popupComponent && changes.disabled?.previousValue !== changes.disabled?.currentValue) {
       this.popupComponent.instance.isDisabled = `${this.disabled}` === 'true';
 
@@ -182,6 +217,45 @@ export class NgDateRangeDirective implements ControlValueAccessor, HasNgDateConf
         this.popupComponent.instance.ngOnInit();
       }
     }
+  }
+
+  /** Opens the calendar popup, e.g. from your own button. No-op for an inline calendar. */
+  open(): void {
+    if (this.isDisabled) return;
+    this.popupComponent?.instance.open();
+  }
+
+  /** Commits a selection staged by showActionButtons and closes the popup - the same as its Apply button. */
+  apply(): void {
+    const popup = this.popupComponent?.instance;
+    if (popup?.isOpen) {
+      popup.apply();
+    }
+  }
+
+  /** Discards a selection staged by showActionButtons and closes the popup - the same as its Close button. */
+  close(): void {
+    const popup = this.popupComponent?.instance;
+    if (popup?.isOpen) {
+      popup.closePopup();
+    }
+  }
+
+  /**
+   * Selects a preset by its id, e.g. from your own button. With the popup open it acts like clicking the preset;
+   * closed (or inline), the range is committed right away. Returns false if the preset doesn't exist or is disabled.
+   */
+  selectPreset(id: unknown): boolean {
+    if (this.isDisabled) return false;
+    return this.popupComponent?.instance.selectPresetById(id) ?? false;
+  }
+
+  notifyPresetSelected(id: unknown): void {
+    this.presetSelected.emit(id);
+  }
+
+  private get isDisabled(): boolean {
+    return `${this.disabled}` === 'true';
   }
 
   ngOnDestroy() {

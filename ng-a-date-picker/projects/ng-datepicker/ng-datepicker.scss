@@ -11,6 +11,13 @@ $border-color-active: #9fd6fa !default;
 $border-color-shadow: #3facf5 !default;
 
 $popup-width: 300px !default;
+$popup-padding: 10px !default;
+$popup-border-width: 2px !default;
+
+$range-presets-width: 8.5rem !default;
+$range-presets-gap: 12px !default;
+// below this viewport width the presets move from a column left of the calendar to a row above it
+$range-presets-breakpoint: 576px !default;
 
 
 .ng-date-popup {
@@ -22,13 +29,18 @@ $popup-width: 300px !default;
   position: fixed;
   z-index: 99;
 
-  padding: 10px;
+  padding: $popup-padding;
 
   background: $bg-light;
-  border: 2px solid $border-color;
+  border: $popup-border-width solid $border-color;
   border-radius: $border-radius;
 
   width: $popup-width;
+  // never wider than the viewport (or, inline, than its container); the days shrink instead
+  max-width: 100vw;
+  // never taller than the viewport either: scrolls instead (e.g. stacked months on a phone)
+  max-height: 100vh;
+  overflow-y: auto;
 
   transition: opacity 0.05s;
 
@@ -38,6 +50,9 @@ $popup-width: 300px !default;
 
   &.position-inline {
     position: static;
+    max-width: 100%;
+    max-height: none;
+    overflow-y: visible;
     margin-top: 5px;
     z-index: auto;
     // pinned, so its outer width is exactly `width` and `input.ng-date-input--inline` can match it
@@ -48,6 +63,117 @@ $popup-width: 300px !default;
     opacity: .5;
     pointer-events: none;
   }
+
+  // `--ng-date-month-count` is set on the element from the `months` input
+  &.ng-date-popup--multi-month {
+    box-sizing: border-box;
+    width: calc(#{$popup-width} * var(--ng-date-month-count));
+  }
+}
+
+// Range quick-pick presets: the popup grows by the presets column, so the calendar keeps its usual width.
+.ng-date-popup.ng-date-popup--with-presets {
+  display: flex;
+  gap: $range-presets-gap;
+  box-sizing: border-box;
+  width: calc(#{$popup-width} * var(--ng-date-month-count) + #{$range-presets-width} + #{$range-presets-gap});
+
+  @media (max-width: $range-presets-breakpoint) {
+    flex-direction: column;
+    width: calc(#{$popup-width} * var(--ng-date-month-count));
+  }
+
+  &:not(.ng-date-popup--modern-panel) {
+    .ng-date-popup--month-view {
+      margin-top: 1rem
+    }
+  }
+}
+
+.ng-date-popup--presets {
+  flex: 0 0 $range-presets-width;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding-right: 1rem;
+  margin-right: 1rem;
+  border-right: 1px solid $border-color;
+
+  @media (max-width: $range-presets-breakpoint) {
+    flex: none;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+
+.ng-date-popup--presets-title {
+  padding: 0 8px 2px;
+  font-size: .85em;
+  font-weight: 600;
+  color: $text-dark;
+
+  @media (max-width: $range-presets-breakpoint) {
+    flex-basis: 100%;
+  }
+}
+
+.ng-date-popup--body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ng-date-popup--preset {
+  display: block;
+  width: 100%;
+  padding: 4px 8px;
+  text-align: left;
+  color: $text-dark;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: $border-radius;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: $border-color-active;
+  }
+
+  &.ng-date-popup--preset-active {
+    background: $bg-active;
+    color: $text-light;
+  }
+
+  &:disabled {
+    color: $text-lighter;
+    cursor: default;
+  }
+
+  @media (max-width: $range-presets-breakpoint) {
+    width: auto;
+  }
+}
+
+.ng-date-popup--months {
+  display: flex;
+  // with this gap (and the popup `months` times as wide), each month is exactly as wide as a single-month calendar
+  gap: 2 * ($popup-padding + $popup-border-width);
+}
+
+.ng-date-popup--month-view {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.ng-date-popup--month-caption {
+  text-align: center;
+  text-transform: capitalize;
+  font-weight: 600;
+  margin: 6px 0;
+}
+
+.ng-date-popup--date-placeholder {
+  visibility: hidden;
 }
 
 .ng-date-popup--header {
@@ -231,10 +357,26 @@ $popup-width: 300px !default;
   border-color: $bg-active;
 }
 
+// Host element of an inline calendar: keeps the calendar's `max-width: 100%` meaningful even where the
+// host would otherwise size to its content (e.g. a flex item with `align-items: flex-start`).
+.ng-date-popup-host--inline {
+  display: block;
+  max-width: 100%;
+}
+
 // The input of an inline calendar takes the calendar's width, so the two line up as one control.
 input.ng-date-input--inline {
   box-sizing: border-box;
-  width: $popup-width;
+  width: calc(#{$popup-width} * var(--ng-date-month-count, 1));
+  max-width: 100%;
+}
+
+input.ng-date-input--inline.ng-date-input--inline-presets {
+  width: calc(#{$popup-width} * var(--ng-date-month-count, 1) + #{$range-presets-width} + #{$range-presets-gap});
+
+  @media (max-width: $range-presets-breakpoint) {
+    width: calc(#{$popup-width} * var(--ng-date-month-count, 1));
+  }
 }
 
 .ng-date-clear-wrapper {
@@ -295,6 +437,14 @@ $ng-a-datepicker-modern-panel-spacing: 1rem !default;
 
 $ng-a-datepicker-modern-calendar-grid-gap: 2px 0 !default;
 
+// Base typography of the panel. Set explicitly so it looks the same wherever it sits in the DOM -
+// e.g. with appendTo="body" it would otherwise inherit from <body> instead of from its container.
+// Defaults follow Bootstrap's body text; set them to your app's font if that differs.
+$ng-a-datepicker-modern-font-family: var(--bs-body-font-family, system-ui, sans-serif) !default;
+$ng-a-datepicker-modern-font-size: var(--bs-body-font-size, 1rem) !default;
+$ng-a-datepicker-modern-font-weight: var(--bs-body-font-weight, 400) !default;
+$ng-a-datepicker-modern-line-height: var(--bs-body-line-height, 1.5) !default;
+
 $ng-a-datepicker-modern-day-size: 2.5rem !default;
 $ng-a-datepicker-modern-day-radius: 50% !default;
 
@@ -304,15 +454,15 @@ $ng-a-datepicker-modern-nav-border-radius: 50% !default;
 $ng-a-datepicker-modern-time-input-width: 3.25rem !default;
 
 $ng-a-datepicker-modern-weekday-font-size: .675rem !default;
-$ng-a-datepicker-modern-weekday-font-weight: 800 !default;
+$ng-a-datepicker-modern-weekday-font-weight: 700 !default;
 $ng-a-datepicker-modern-weekday-text-color: $ng-a-datepicker-modern-text-muted !default;
 
 $ng-a-datepicker-modern-day-font-size: .775rem !default;
-$ng-a-datepicker-modern-day-font-weight: 500 !default;
+$ng-a-datepicker-modern-day-font-weight: 400 !default;
 $ng-a-datepicker-modern-day-text-color: $ng-a-datepicker-modern-text !default;
 
 $ng-a-datepicker-modern-month-font-size: .975rem !default;
-$ng-a-datepicker-modern-month-font-weight: 800 !default;
+$ng-a-datepicker-modern-month-font-weight: 700 !default;
 $ng-a-datepicker-modern-month-text-color: $ng-a-datepicker-modern-text !default;
 
 $ng-a-datepicker-modern-hover-bg: rgba($ng-a-datepicker-modern-primary, 0.05) !default;
@@ -320,7 +470,7 @@ $ng-a-datepicker-modern-hover-text-color: $ng-a-datepicker-modern-text !default;
 $ng-a-datepicker-modern-active-bg: $ng-a-datepicker-modern-primary !default;
 $ng-a-datepicker-modern-active-bg-hover: mix(#000, $ng-a-datepicker-modern-active-bg, 10%) !default;
 $ng-a-datepicker-modern-active-text-color: #ffffff !default;
-$ng-a-datepicker-modern-active-font-weight: 800 !default;
+$ng-a-datepicker-modern-active-font-weight: 600 !default;
 
 $ng-a-datepicker-modern-disabled-bg: $ng-a-datepicker-modern-text-muted !default;
 $ng-a-datepicker-modern-disabled-bg-opacity: .4 !default;
@@ -337,7 +487,7 @@ $ng-a-datepicker-separator-color: rgba(0, 0, 0, 0.08) !default;
 
 $ng-a-datepicker-modern-in-range-bg: $ng-a-datepicker-modern-active-bg !default;
 $ng-a-datepicker-modern-in-range-active-text-color: $ng-a-datepicker-modern-active-text-color !default;
-$ng-a-datepicker-modern-in-range-active-font-weight: 800 !default;
+$ng-a-datepicker-modern-in-range-active-font-weight: 600 !default;
 $ng-a-datepicker-modern-in-range-bg-transparency: .12 !default;
 // Radius of the range band's ends at row edges; keep it in step with $ng-a-datepicker-modern-day-radius.
 $ng-a-datepicker-modern-range-band-radius: calc(#{$ng-a-datepicker-modern-day-size} / 2) !default;
@@ -358,9 +508,134 @@ $ng-a-datepicker-modern-input-border-color: $ng-a-datepicker-modern-border-color
 $ng-a-datepicker-modern-input-padding: .350rem .75rem !default;
 
 
-
 input.ng-date-input--inline.ng-date-input--inline-modern {
-  width: $ng-a-datepicker-modern-panel-width;
+  width: calc(#{$ng-a-datepicker-modern-panel-width} * var(--ng-date-month-count, 1));
+}
+
+.ng-date-popup.ng-date-popup--modern-panel.ng-date-popup--multi-month {
+  width: calc(#{$ng-a-datepicker-modern-panel-width} * var(--ng-date-month-count));
+
+  .ng-date-popup--months {
+    gap: calc(2 * (#{$ng-a-datepicker-modern-panel-spacing} + #{$ng-a-datepicker-modern-panel-border-width}));
+  }
+
+  .ng-date-popup--month-caption {
+    font-weight: $ng-a-datepicker-modern-month-font-weight;
+    font-size: $ng-a-datepicker-modern-month-font-size;
+    color: $ng-a-datepicker-modern-month-text-color;
+    margin: .25rem 0 1rem;
+  }
+}
+
+input.ng-date-input--inline.ng-date-input--inline-modern.ng-date-input--inline-presets {
+  width: calc(#{$ng-a-datepicker-modern-panel-width} * var(--ng-date-month-count, 1) + #{$range-presets-width} + #{$range-presets-gap});
+
+  @media (max-width: $range-presets-breakpoint) {
+    width: calc(#{$ng-a-datepicker-modern-panel-width} * var(--ng-date-month-count, 1));
+  }
+}
+
+.ng-date-popup.ng-date-popup--modern-panel.ng-date-popup--with-presets {
+  width: calc(#{$ng-a-datepicker-modern-panel-width} * var(--ng-date-month-count) + #{$range-presets-width} + #{$range-presets-gap});
+
+  @media (max-width: $range-presets-breakpoint) {
+    width: calc(#{$ng-a-datepicker-modern-panel-width} * var(--ng-date-month-count));
+  }
+
+  .ng-date-popup--presets {
+    padding-right: $range-presets-gap;
+    border-right: $ng-a-datepicker-separator-width $ng-a-datepicker-separator-style $ng-a-datepicker-separator-color;
+
+    @media (max-width: $range-presets-breakpoint) {
+      padding: 0 0 $range-presets-gap;
+      border-right: 0;
+      border-bottom: $ng-a-datepicker-separator-width $ng-a-datepicker-separator-style $ng-a-datepicker-separator-color;
+    }
+  }
+
+  .ng-date-popup--presets-title {
+    padding: 0 .6rem .25rem;
+    font-size: $ng-a-datepicker-modern-weekday-font-size;
+    font-weight: $ng-a-datepicker-modern-weekday-font-weight;
+    text-transform: uppercase;
+    color: $ng-a-datepicker-modern-weekday-text-color;
+  }
+
+  .ng-date-popup--modern-preset.btn {
+    width: 100%;
+    padding: .3rem .6rem;
+    text-align: left;
+    font-size: $ng-a-datepicker-modern-day-font-size;
+    color: $ng-a-datepicker-modern-text;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: calc(#{$ng-a-datepicker-modern-panel-radius} / 2);
+    font-weight: 500;
+
+    &:hover:not(:disabled) {
+      border: 1px solid $ng-a-datepicker-modern-in-range-bg;
+      color: $ng-a-datepicker-modern-in-range-bg
+    }
+
+    &.ng-date-popup--preset-active {
+      background: rgba($ng-a-datepicker-modern-in-range-bg, $ng-a-datepicker-modern-in-range-bg-transparency);
+      color: $ng-a-datepicker-modern-in-range-bg;
+      font-weight: $ng-a-datepicker-modern-active-font-weight;
+    }
+
+    &:disabled {
+      color: $ng-a-datepicker-modern-disabled-bg;
+      opacity: $ng-a-datepicker-modern-disabled-bg-opacity;
+    }
+
+    @media (max-width: $range-presets-breakpoint) {
+      width: auto;
+    }
+  }
+}
+
+// Multi-month layouts (modern theme): once the viewport can't fit the months side by side, they
+// stack vertically and the panel goes back to the width of a single month.
+@mixin ng-a-datepicker-modern-stacked-months {
+  .ng-date-popup--months {
+    flex-direction: column;
+    gap: $ng-a-datepicker-modern-panel-spacing;
+  }
+}
+
+@for $month-count from 2 through 6 {
+  $side-by-side-width: $ng-a-datepicker-modern-panel-width * $month-count;
+  $presets-extra-width: calc(#{$range-presets-width} + #{$range-presets-gap});
+
+  @media (max-width: $side-by-side-width) {
+    .ng-date-popup.ng-date-popup--modern-panel.ng-date-popup--months-#{$month-count} {
+      width: $ng-a-datepicker-modern-panel-width;
+      @include ng-a-datepicker-modern-stacked-months;
+    }
+
+    input.ng-date-input--inline.ng-date-input--inline-modern.ng-date-input--months-#{$month-count} {
+      width: $ng-a-datepicker-modern-panel-width;
+    }
+  }
+
+  @media (max-width: calc(#{$side-by-side-width} + #{$range-presets-width} + #{$range-presets-gap})) {
+    .ng-date-popup.ng-date-popup--modern-panel.ng-date-popup--with-presets.ng-date-popup--months-#{$month-count} {
+      width: calc(#{$ng-a-datepicker-modern-panel-width} + #{$presets-extra-width});
+      @include ng-a-datepicker-modern-stacked-months;
+
+      @media (max-width: $range-presets-breakpoint) {
+        width: $ng-a-datepicker-modern-panel-width;
+      }
+    }
+
+    input.ng-date-input--inline.ng-date-input--inline-modern.ng-date-input--inline-presets.ng-date-input--months-#{$month-count} {
+      width: calc(#{$ng-a-datepicker-modern-panel-width} + #{$presets-extra-width});
+
+      @media (max-width: $range-presets-breakpoint) {
+        width: $ng-a-datepicker-modern-panel-width;
+      }
+    }
+  }
 }
 
 .ng-date-popup.ng-date-popup--modern-panel {
@@ -370,6 +645,15 @@ input.ng-date-input--inline.ng-date-input--inline-modern {
   box-shadow: $ng-a-datepicker-modern-panel-shadow;
   padding: $ng-a-datepicker-modern-panel-spacing;
   width: $ng-a-datepicker-modern-panel-width;
+
+  font-family: $ng-a-datepicker-modern-font-family;
+  font-size: $ng-a-datepicker-modern-font-size;
+  font-weight: $ng-a-datepicker-modern-font-weight;
+  line-height: $ng-a-datepicker-modern-line-height;
+  color: $ng-a-datepicker-modern-text;
+  letter-spacing: normal;
+  text-align: left;
+  text-transform: none;
 
   &.position-inline {
     box-shadow: none;
@@ -433,7 +717,7 @@ input.ng-date-input--inline.ng-date-input--inline-modern {
 
   .ng-date-popup--modern-weekdays {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     text-align: center;
     font-size: $ng-a-datepicker-modern-weekday-font-size;
     font-weight: $ng-a-datepicker-modern-weekday-font-weight;
@@ -445,14 +729,17 @@ input.ng-date-input--inline.ng-date-input--inline-modern {
 
   .ng-date-popup--modern-grid {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: $ng-a-datepicker-modern-calendar-grid-gap;
   }
 
   .ng-date-popup--modern-day {
     &.btn {
-      width: $ng-a-datepicker-modern-day-size;
-      height: $ng-a-datepicker-modern-day-size;
+      // full column width up to the day size: shrinks with a narrow container instead of overflowing it
+      width: 100%;
+      max-width: $ng-a-datepicker-modern-day-size;
+      height: auto;
+      aspect-ratio: 1;
       border-radius: $ng-a-datepicker-modern-day-radius;
       padding: 0;
       margin: 0 auto;
@@ -514,38 +801,43 @@ input.ng-date-input--inline.ng-date-input--inline-modern {
     }
   }
 
-  // The range band is painted on the cell rather than the button: the button is narrower than its
-  // grid column, so a band drawn on the buttons would leave gaps between days.
+  // The range band is painted on the cell rather than the button: the button can be narrower than its
+  // grid column, so a band drawn on the buttons would leave gaps between days. The cell is exactly as
+  // tall as its button, so the band follows the button's actual (possibly shrunk) size.
   .ng-date-popup--modern-day-cell-in-range {
     &::before {
       content: '';
       position: absolute;
-      top: 50%;
+      top: 0;
+      bottom: 0;
       left: 0;
       right: 0;
-      height: $ng-a-datepicker-modern-day-size;
-      transform: translateY(-50%);
       background: rgba($ng-a-datepicker-modern-in-range-bg, $ng-a-datepicker-modern-in-range-bg-transparency);
     }
 
     &:nth-child(7n+1)::before {
-      left: calc(50% - #{$ng-a-datepicker-modern-day-size} / 2);
+      left: max(0px, calc(50% - #{$ng-a-datepicker-modern-day-size} / 2));
       border-top-left-radius: $ng-a-datepicker-modern-range-band-radius;
       border-bottom-left-radius: $ng-a-datepicker-modern-range-band-radius;
     }
 
     &:nth-child(7n)::before {
-      right: calc(50% - #{$ng-a-datepicker-modern-day-size} / 2);
+      right: max(0px, calc(50% - #{$ng-a-datepicker-modern-day-size} / 2));
       border-top-right-radius: $ng-a-datepicker-modern-range-band-radius;
       border-bottom-right-radius: $ng-a-datepicker-modern-range-band-radius;
     }
 
+    // The band ends under the selected day's circle there, so a rounded row edge would show as notches beside it.
     &.ng-date-popup--modern-day-cell-range-start::before {
       left: 50%;
+      border-top-left-radius: 0;
+      border-bottom-left-radius: 0;
     }
 
     &.ng-date-popup--modern-day-cell-range-end::before {
       right: 50%;
+      border-top-right-radius: 0;
+      border-bottom-right-radius: 0;
     }
 
     &.ng-date-popup--modern-day-cell-range-start.ng-date-popup--modern-day-cell-range-end::before,

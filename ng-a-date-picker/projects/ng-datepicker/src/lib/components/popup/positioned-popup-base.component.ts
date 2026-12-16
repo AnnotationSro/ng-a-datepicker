@@ -29,19 +29,55 @@ export interface PopupHostApi {
   onTouched: () => void;
 }
 
+/**
+ * Elements marked with this attribute (and their contents) don't count as a click outside the popup,
+ * so your own controls - e.g. a button calling `picker.apply()` - can be used while it is open.
+ */
+export const NG_DATE_KEEP_OPEN_ATTRIBUTE = 'ngDateKeepOpen';
+
+export const popupUtils = {
+  isInsidePopupOrKeepOpen: (e: Event): boolean =>
+    e.composedPath().some((target) => {
+      const element = target as HTMLElement;
+      return !!element.classList?.contains('ng-date-popup') || !!element.hasAttribute?.(NG_DATE_KEEP_OPEN_ATTRIBUTE);
+    }),
+};
+
 export const positionUtils = {
   // src (flip-up-when-there's-no-room idea): https://github.com/ng-select/ng-select/commit/d4404f7
+  /**
+   * Size of the area `position: fixed` coordinates refer to. Not always `<html>`'s clientWidth/Height:
+   * on a phone, a page wider than the screen enlarges it (and zooms out), while clientHeight stays
+   * the screen's - flipping/clamping against that would place the popup far from its input.
+   */
+  getFixedViewportSize: (): { width: number; height: number } => {
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position: fixed; inset: 0; visibility: hidden; pointer-events: none;';
+    document.body.appendChild(probe);
+    const { width, height } = probe.getBoundingClientRect();
+    probe.remove();
+    return { width, height };
+  },
+
   getPosition: (
     inputRect: DOMRect,
-    popupHeight: number
+    popupHeight: number,
+    popupWidth: number,
+    viewport: { width: number; height: number }
   ): { top: number; left: number; position: 'top' | 'bottom' } => {
     const SPACE_BETWEEN_ELEMENTS = 5; // px
-    const spaceBelow = document.documentElement.clientHeight - inputRect.bottom;
+    const spaceBelow = viewport.height - inputRect.bottom;
     const shouldFlipUp = spaceBelow < popupHeight && inputRect.top > popupHeight;
+    // a wide (multi-month) popup is shifted left rather than overflowing the viewport's right edge
+    const maxLeft = viewport.width - popupWidth;
+
+    const top = shouldFlipUp ? inputRect.top - popupHeight - SPACE_BETWEEN_ELEMENTS : inputRect.bottom + SPACE_BETWEEN_ELEMENTS;
+    // fits neither below nor above (e.g. stacked months on a phone): keep it on screen, even over the input
+    const maxTop = viewport.height - popupHeight;
 
     return {
-      left: inputRect.left,
-      top: shouldFlipUp ? inputRect.top - popupHeight - SPACE_BETWEEN_ELEMENTS : inputRect.bottom + SPACE_BETWEEN_ELEMENTS,
+      left: Math.max(0, Math.min(inputRect.left, maxLeft)),
+      top: Math.max(0, Math.min(top, maxTop)),
       position: shouldFlipUp ? 'top' : 'bottom',
     };
   },
@@ -60,6 +96,8 @@ export abstract class PositionedPopupBase<TApi extends PopupHostApi> implements 
   /** Rendered in the page flow below the input and always open, instead of as a floating popup. */
   @Input() inline = false;
   @Input() isDisabled = false;
+  /** How many consecutive months are shown side by side. */
+  @Input() monthCount = 1;
 
   @ViewChild('popupRoot') popupRootRef: ElementRef<HTMLElement>;
 
@@ -88,7 +126,7 @@ export abstract class PositionedPopupBase<TApi extends PopupHostApi> implements 
     const popupEl = this.popupRootRef?.nativeElement;
     if (!popupEl) return;
 
-    const { top, left, position } = positionUtils.getPosition(inputRect, popupEl.offsetHeight);
+    const { top, left, position } = positionUtils.getPosition(inputRect, popupEl.offsetHeight, popupEl.offsetWidth, positionUtils.getFixedViewportSize());
     this.popupTop = top;
     this.popupLeft = left;
     this.position = position;

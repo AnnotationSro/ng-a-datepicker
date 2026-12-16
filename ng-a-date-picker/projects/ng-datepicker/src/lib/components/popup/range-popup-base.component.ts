@@ -2,9 +2,10 @@ import { Directive, ElementRef, Input, OnDestroy, OnInit } from '@angular/core';
 import { getWeekStartByLocale } from 'weekstart';
 import { NgDateRangeDirectiveApi } from '../../directives/ng-date-range/ng-date-range.directive.api';
 import { DateRange } from '../../model/ng-date-range-public.model';
+import { DateRangePreset } from '../../model/ng-date-range-presets';
 import { WeekDay } from '../../ng-datepicker.module';
-import { PositionedPopupBase } from './positioned-popup-base.component';
-import { CalendarDay, calendarUtils } from './popup-base.component';
+import { popupUtils, PositionedPopupBase } from './positioned-popup-base.component';
+import { calendarUtils, MonthView } from './popup-base.component';
 
 /**
  * Shared interaction logic for the range popup (dates only - no time-of-day), independent of
@@ -25,20 +26,38 @@ export abstract class RangePopupBaseComponent extends PositionedPopupBase<NgDate
   @Input() public maxDate: Date;
   @Input() public minDate: Date;
 
+  @Input() set presets(presets: DateRangePreset<unknown>[]) {
+    this._presets = presets ?? [];
+    if (this.isOpen) {
+      this.resolvePresets();
+    }
+  }
+
+  get presets(): DateRangePreset<unknown>[] {
+    return this._presets;
+  }
+
+  private _presets: DateRangePreset<unknown>[] = [];
+
+  @Input() public presetsTitle = 'Presets';
+
   protected get directiveApi(): NgDateRangeDirectiveApi {
     return this.ngDateRangeDirective;
   }
 
   public isOpen = false;
-  public days: CalendarDay[];
+  public monthViews: MonthView[] = [];
   public localizedDays: string[];
 
   public rangeStart: Date | null = null;
   public rangeEnd: Date | null = null;
   public hoverDate: Date | null = null;
   public focusedDate: Date;
+  public resolvedPresets: ResolvedRangePreset[] = [];
 
   private pendingRange: DateRange | null = null;
+  /** Set while a preset's range is staged (showActionButtons), so Apply can report which preset it was. */
+  private pendingPreset: { id: unknown } | null = null;
   private firstDayOfWeek: WeekDay;
   private _viewDate: Date;
   private _today: Date;
@@ -106,7 +125,7 @@ export abstract class RangePopupBaseComponent extends PositionedPopupBase<NgDate
   }
 
   private readDays(): void {
-    this.days = calendarUtils.createCalendar(this.viewDate.getFullYear(), this.viewDate.getMonth(), this.firstDayOfWeek);
+    this.monthViews = calendarUtils.createMonthViews(this.viewDate, this.monthCount, this.firstDayOfWeek);
   }
 
   /// ///////////////////////////////////
@@ -122,6 +141,7 @@ export abstract class RangePopupBaseComponent extends PositionedPopupBase<NgDate
     this._viewDate = new Date(this.rangeStart || this._today);
     this.focusedDate = this.rangeStart || this._today;
 
+    this.resolvePresets();
     this.readDays();
     this.isOpen = true;
     this.ngDateRangeDirective.setAriaExpanded(true);
@@ -143,17 +163,21 @@ export abstract class RangePopupBaseComponent extends PositionedPopupBase<NgDate
     this.rangeStart = current?.start ?? null;
     this.rangeEnd = current?.end ?? null;
     this.pendingRange = null;
+    this.pendingPreset = null;
     this.hoverDate = null;
 
-    if (!this.isInViewMonth(this.rangeStart) && !this.isInViewMonth(this.rangeEnd)) {
+    if (!this.isInView(this.rangeStart) && !this.isInView(this.rangeEnd)) {
       this._viewDate = new Date(this.rangeStart || this._today);
     }
     this.focusedDate = this.rangeStart || this._today;
+    this.resolvePresets();
     this.readDays();
   }
 
-  private isInViewMonth(date: Date | null): boolean {
-    return !!date && date.getFullYear() === this.viewDate.getFullYear() && date.getMonth() === this.viewDate.getMonth();
+  private isInView(date: Date | null): boolean {
+    if (!date) return false;
+    const offset = calendarUtils.monthsBetween(this.viewDate, date);
+    return offset >= 0 && offset < this.monthCount;
   }
 
   private closePopupInternal(): void {
@@ -180,8 +204,7 @@ export abstract class RangePopupBaseComponent extends PositionedPopupBase<NgDate
   }
 
   private onFocusOut = (e: Event) => {
-    const inPopup = e.composedPath().some((element) => (element as HTMLElement).classList?.contains('ng-date-popup'));
-    if (inPopup) {
+    if (popupUtils.isInsidePopupOrKeepOpen(e)) {
       return;
     }
 
@@ -205,19 +228,35 @@ export abstract class RangePopupBaseComponent extends PositionedPopupBase<NgDate
     }
   }
 
+  /** Opens the popup as if the input was clicked; no-op for an inline calendar, which is always open. */
+  open(): void {
+    if (!this.inline && !this.isOpen) {
+      this.onInputTouch();
+    }
+  }
+
   apply(): void {
+    // read before changeValue: committing re-syncs an inline calendar, which clears it
+    const appliedPreset = this.pendingPreset;
+    this.pendingPreset = null;
+
     if (this.pendingRange) {
       this.ngDateRangeDirective.changeValue(this.pendingRange);
       const committed = this.ngDateRangeDirective.readValue().dtValue;
       this.rangeStart = committed?.start ?? null;
       this.rangeEnd = committed?.end ?? null;
       this.pendingRange = null;
+
+      if (appliedPreset) {
+        this.ngDateRangeDirective.notifyPresetSelected(appliedPreset.id);
+      }
     }
     this.closePopupInternal();
   }
 
   closePopup(): void {
     this.pendingRange = null;
+    this.pendingPreset = null;
     const current = this.ngDateRangeDirective.readValue().dtValue;
     this.rangeStart = current?.start ?? null;
     this.rangeEnd = current?.end ?? null;
@@ -241,6 +280,7 @@ export abstract class RangePopupBaseComponent extends PositionedPopupBase<NgDate
       this.rangeEnd = date;
     }
 
+    this.pendingPreset = null;
     this.hoverDate = null;
     this.commitOrStage();
 
@@ -249,6 +289,84 @@ export abstract class RangePopupBaseComponent extends PositionedPopupBase<NgDate
     }
 
     this.readDays();
+  }
+
+  applyPreset(item: ResolvedRangePreset): void {
+    if (this.isPresetDisabled(item)) return;
+
+    this.rangeStart = new Date(item.start);
+    this.rangeEnd = new Date(item.end);
+    this.hoverDate = null;
+    this.focusedDate = this.rangeStart;
+    if (!this.isInView(this.rangeStart) && !this.isInView(this.rangeEnd)) {
+      this._viewDate = calendarUtils.addMonths(this.rangeStart, 0);
+    }
+
+    this.commitOrStage();
+
+    if (this.showActionButtons) {
+      this.pendingPreset = { id: item.preset.id };
+    } else {
+      this.ngDateRangeDirective.notifyPresetSelected(item.preset.id);
+      if (!this.keepOpen) {
+        this.closePopupInternal();
+      }
+    }
+
+    this.readDays();
+    this.updateAriaActiveDescendant();
+  }
+
+  /**
+   * Selects a preset by its id, e.g. from a control outside the popup. With the popup open it behaves
+   * like clicking the preset button; closed, it commits right away since there is no Apply to wait for.
+   * Returns false when no such preset exists or it is disabled by min/max.
+   */
+  selectPresetById(id: unknown): boolean {
+    if (!this.isOpen) {
+      this.resolvePresets();
+    }
+
+    const item = this.resolvedPresets.find((resolved) => resolved.preset.id === id);
+    if (!item || this.isPresetDisabled(item)) return false;
+
+    if (this.isOpen) {
+      this.applyPreset(item);
+    } else {
+      this.ngDateRangeDirective.changeValue({ start: new Date(item.start), end: new Date(item.end) });
+      this.ngDateRangeDirective.notifyPresetSelected(item.preset.id);
+    }
+    return true;
+  }
+
+  /** Blocked rather than trimmed when outside min/max: a trimmed range would no longer match its label. */
+  isPresetDisabled(item: ResolvedRangePreset): boolean {
+    return !item.start || !item.end || this.isOutOfBounds(item.start) || this.isOutOfBounds(item.end);
+  }
+
+  isPresetActive(item: ResolvedRangePreset): boolean {
+    return (
+      !!item.start &&
+      !!this.rangeStart &&
+      !!this.rangeEnd &&
+      this.stripTime(this.rangeStart).getTime() === item.start.getTime() &&
+      this.stripTime(this.rangeEnd).getTime() === item.end.getTime()
+    );
+  }
+
+  /** Evaluated on every open/sync, so relative presets ("last 7 days") count from the current day. */
+  private resolvePresets(): void {
+    const today = this.stripTime(new Date());
+
+    this.resolvedPresets = this.presets.map((preset) => {
+      const range = preset.range(new Date(today), { firstDayOfWeek: this.firstDayOfWeek });
+      if (!range?.start || !range?.end) {
+        return { preset, start: null, end: null };
+      }
+
+      const [start, end] = [this.stripTime(range.start), this.stripTime(range.end)].sort((a, b) => a.getTime() - b.getTime());
+      return { preset, start, end };
+    });
   }
 
   onDayHover(date: Date): void {
@@ -375,14 +493,14 @@ export abstract class RangePopupBaseComponent extends PositionedPopupBase<NgDate
         if (!this.wouldBeOutOfBounds(false)) {
           e.preventDefault();
           this.removeMonth();
-          this.clampFocusedDateIntoView();
+          this.shiftFocusedDateByMonths(-1);
         }
         break;
       case 'PageDown':
         if (!this.wouldBeOutOfBounds(true)) {
           e.preventDefault();
           this.addMonth();
-          this.clampFocusedDateIntoView();
+          this.shiftFocusedDateByMonths(1);
         }
         break;
       case 'Enter':
@@ -404,19 +522,18 @@ export abstract class RangePopupBaseComponent extends PositionedPopupBase<NgDate
     this.focusedDate = candidate;
     this.onDayHover(candidate); // keyboard cursor previews the range the same way mouse hover does
 
-    if (candidate.getMonth() !== this.viewDate.getMonth() || candidate.getFullYear() !== this.viewDate.getFullYear()) {
-      this._viewDate = new Date(candidate.getFullYear(), candidate.getMonth(), 1);
+    const offset = calendarUtils.monthsBetween(this.viewDate, candidate);
+    if (offset < 0 || offset >= this.monthCount) {
+      // scroll the view just far enough: the candidate becomes the first or the last displayed month
+      this._viewDate = calendarUtils.addMonths(candidate, offset < 0 ? 0 : -(this.monthCount - 1));
       this.readDays();
     }
 
     this.updateAriaActiveDescendant();
   }
 
-  private clampFocusedDateIntoView(): void {
-    const lastDayOfMonth = new Date(this.viewDate.getFullYear(), this.viewDate.getMonth() + 1, 0).getDate();
-    const day = Math.min(this.focusedDate.getDate(), lastDayOfMonth);
-
-    this.focusedDate = new Date(this.viewDate.getFullYear(), this.viewDate.getMonth(), day);
+  private shiftFocusedDateByMonths(delta: number): void {
+    this.focusedDate = calendarUtils.shiftByMonths(this.focusedDate, delta);
     this.updateAriaActiveDescendant();
   }
 
@@ -439,9 +556,16 @@ export abstract class RangePopupBaseComponent extends PositionedPopupBase<NgDate
       tmp.setDate(0);
     } else {
       tmp.setDate(1);
-      tmp.setMonth(tmp.getMonth() + 1);
+      tmp.setMonth(tmp.getMonth() + this.monthCount);
     }
 
     return this.isOutOfBounds(tmp);
   }
+}
+
+export interface ResolvedRangePreset {
+  preset: DateRangePreset<unknown>;
+  /** Local midnight; null when the preset returned an incomplete range. */
+  start: Date | null;
+  end: Date | null;
 }

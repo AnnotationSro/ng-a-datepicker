@@ -4,8 +4,7 @@
   "lib": {
     "entryFile": "src/public-api.ts"
   },
-  "allowedNonPeerDependencies": [
-  ],
+  "allowedNonPeerDependencies": ["weekstart"],
   "assets": [
     "./ng-datepicker.scss",
     "./README.md"

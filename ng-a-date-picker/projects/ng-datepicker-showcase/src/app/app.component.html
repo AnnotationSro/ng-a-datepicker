@@ -306,4 +306,194 @@
       </div>
     </div>
   </section>
+
+  <section class="card">
+    <h2 class="card__title">Inline time picker <span class="card__badge">[inline]="true" with a time-only format</span></h2>
+    <pre class="card__code">displayFormat: 'HH:mm', inline: true - changes are written immediately</pre>
+
+    <div class="compare">
+      <div class="compare__col" *ngFor="let theme of themes">
+        <h3 class="compare__label">{{ themeLabels[theme] }}</h3>
+        <input
+          type="text"
+          class="example__input"
+          [(ngModel)]="values.inlineTime[theme]"
+          [ngDate]="ngDateConfTime"
+          [inline]="true"
+          [modernTheme]="theme === 'modern'"
+        />
+        <div class="example__status">
+          <span class="status-pill">value: {{ values.inlineTime[theme] }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="card__title">Two months <span class="card__badge">[months]="2"</span></h2>
+    <pre class="card__code">displayFormat: 'dd.MM.yyyy', months: 2</pre>
+
+    <div class="compare">
+      <div class="compare__col" *ngFor="let theme of themes">
+        <h3 class="compare__label">{{ themeLabels[theme] }}</h3>
+        <input
+          type="text"
+          class="example__input"
+          [(ngModel)]="values.twoMonths[theme]"
+          [ngDate]="ngDateConfDate"
+          [months]="2"
+          [modernTheme]="theme === 'modern'"
+        />
+        <div class="example__status">
+          <span class="status-pill">value: {{ values.twoMonths[theme] }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="card__title">Date range - two months <span class="card__badge">[ngDateRange] + [months]="2"</span></h2>
+    <pre class="card__code">displayFormat: 'dd.MM.yyyy', months: 2, clearable: true</pre>
+
+    <div class="compare">
+      <div class="compare__col" *ngFor="let theme of themes">
+        <h3 class="compare__label">{{ themeLabels[theme] }}</h3>
+        <input
+          type="text"
+          class="example__input"
+          [(ngModel)]="values.rangeTwoMonths[theme]"
+          [ngDateRange]="ngDateRangeConf"
+          [months]="2"
+          [clearable]="true"
+          [modernTheme]="theme === 'modern'"
+        />
+        <div class="example__status">
+          <span class="status-pill">start: {{ values.rangeTwoMonths[theme]?.start }}</span>
+          <span class="status-pill">end: {{ values.rangeTwoMonths[theme]?.end }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="card__title">Inline date range - two months <span class="card__badge">[ngDateRange] + [inline]="true" + [months]="2"</span></h2>
+    <pre class="card__code">displayFormat: 'dd.MM.yyyy', inline: true, months: 2</pre>
+
+    <div class="compare compare--stacked">
+      <div class="compare__col" *ngFor="let theme of themes">
+        <h3 class="compare__label">{{ themeLabels[theme] }}</h3>
+        <input
+          type="text"
+          class="example__input"
+          [(ngModel)]="values.inlineRangeTwoMonths[theme]"
+          [ngDateRange]="ngDateRangeConf"
+          [inline]="true"
+          [months]="2"
+          [modernTheme]="theme === 'modern'"
+        />
+        <div class="example__status">
+          <span class="status-pill">start: {{ values.inlineRangeTwoMonths[theme]?.start }}</span>
+          <span class="status-pill">end: {{ values.inlineRangeTwoMonths[theme]?.end }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="card__title">Date range - quick presets <span class="card__badge">[ngDateRange] + [presets]</span></h2>
+    <pre class="card__code">presets: built-in ngDateRangePresets + a custom one keyed by an app enum ('Last quarter')
+minDate: {{ presetsMinDate | date: 'dd.MM.yyyy' }} - presets reaching further back are disabled</pre>
+
+    <div class="compare">
+      <div class="compare__col" *ngFor="let theme of themes">
+        <h3 class="compare__label">{{ themeLabels[theme] }}</h3>
+        <input
+          type="text"
+          class="example__input"
+          [(ngModel)]="values.rangePresets[theme]"
+          [ngDateRange]="ngDateRangeConf"
+          [presets]="rangePresets"
+          [minDate]="presetsMinDate"
+          [clearable]="true"
+          [modernTheme]="theme === 'modern'"
+          (presetSelected)="selectedPresetIds.rangePresets[theme] = $event"
+        />
+        <div class="example__status">
+          <span class="status-pill">start: {{ values.rangePresets[theme]?.start }}</span>
+          <span class="status-pill">end: {{ values.rangePresets[theme]?.end }}</span>
+          <span class="status-pill">presetSelected: {{ selectedPresetIds.rangePresets[theme] ?? '-' }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="card__title">Inline date range - presets, two months <span class="card__badge">[presets] + [inline]="true" + [months]="2" + external controls</span></h2>
+    <pre class="card__code">presets, inline: true, months: 2, showActionButtons: true - on narrow screens the presets move above the calendar
+The buttons below the calendar call picker.selectPreset(id) / picker.apply() / picker.close() via #picker="ngDateRange"</pre>
+
+    <div class="compare compare--stacked">
+      <div class="compare__col" *ngFor="let theme of themes">
+        <h3 class="compare__label">{{ themeLabels[theme] }}</h3>
+        <input
+          type="text"
+          class="example__input"
+          [(ngModel)]="values.inlineRangePresets[theme]"
+          [ngDateRange]="ngDateRangeConf"
+          [presets]="rangePresets"
+          [inline]="true"
+          [months]="2"
+          [showActionButtons]="true"
+          [modernTheme]="theme === 'modern'"
+          (presetSelected)="selectedPresetIds.inlineRangePresets[theme] = $event"
+          #picker="ngDateRange"
+        />
+        <div class="example__actions">
+          <button type="button" class="example__toggle-btn" (click)="picker.selectPreset('last-7-days')">Select "Last 7 days"</button>
+          <button type="button" class="example__toggle-btn" (click)="picker.apply()">Apply</button>
+          <button type="button" class="example__toggle-btn" (click)="picker.close()">Close</button>
+        </div>
+        <div class="example__status">
+          <span class="status-pill">start: {{ values.inlineRangePresets[theme]?.start }}</span>
+          <span class="status-pill">end: {{ values.inlineRangePresets[theme]?.end }}</span>
+          <span class="status-pill">presetSelected: {{ selectedPresetIds.inlineRangePresets[theme] ?? '-' }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="card__title">External controls <span class="card__badge">#picker="ngDateRange" + ngDateKeepOpen</span></h2>
+    <pre class="card__code">showActionButtons: true - the buttons call picker.open() / selectPreset(id) / apply() / close()
+They carry the ngDateKeepOpen attribute, so clicking them doesn't count as a click outside the open popup.
+The presets heading comes from NgDatepickerModule.forRoot({{ '{' }} labels: {{ '{' }} rangePresets: 'Quick select' {{ '}' }} {{ '}' }}).</pre>
+
+    <div class="compare">
+      <div class="compare__col" *ngFor="let theme of themes">
+        <h3 class="compare__label">{{ themeLabels[theme] }}</h3>
+        <input
+          type="text"
+          class="example__input"
+          [(ngModel)]="values.externalControls[theme]"
+          [ngDateRange]="ngDateRangeConf"
+          [presets]="rangePresets"
+          [showActionButtons]="true"
+          [modernTheme]="theme === 'modern'"
+          (presetSelected)="selectedPresetIds.externalControls[theme] = $event"
+          #picker="ngDateRange"
+        />
+        <div class="example__actions">
+          <button type="button" class="example__toggle-btn" ngDateKeepOpen (click)="picker.open()">Open</button>
+          <button type="button" class="example__toggle-btn" ngDateKeepOpen (click)="picker.selectPreset('last-7-days')">Select "Last 7 days"</button>
+          <button type="button" class="example__toggle-btn" ngDateKeepOpen (click)="picker.apply()">Apply</button>
+          <button type="button" class="example__toggle-btn" ngDateKeepOpen (click)="picker.close()">Close</button>
+        </div>
+        <div class="example__status">
+          <span class="status-pill">start: {{ values.externalControls[theme]?.start }}</span>
+          <span class="status-pill">end: {{ values.externalControls[theme]?.end }}</span>
+          <span class="status-pill">presetSelected: {{ selectedPresetIds.externalControls[theme] ?? '-' }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
 </div>

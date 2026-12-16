@@ -13,6 +13,7 @@ import {
   OnInit,
   Optional,
   Renderer2,
+  RendererStyleFlags2,
   SimpleChanges,
   ViewContainerRef,
 } from '@angular/core';
@@ -68,6 +69,8 @@ export class NgDateDirective implements ControlValueAccessor, HasNgDateConf, NgD
   @Input() keepOpen: boolean = false;
   /** Shows the calendar permanently below the input instead of as a popup. */
   @Input() inline: boolean = false;
+  /** How many consecutive months the calendar shows side by side. */
+  @Input() months: number = 1;
   @Input() timeStep: number = 1;
   @Input() showActionButtons: boolean = false;
   @Input() appendTo: string;
@@ -160,11 +163,17 @@ export class NgDateDirective implements ControlValueAccessor, HasNgDateConf, NgD
       this.popupComponent.instance.showActionButtons = this.showActionButtons;
       this.popupComponent.instance.appendTo = this.inline ? undefined : this.appendTo;
       this.popupComponent.instance.inline = this.inline;
+      this.popupComponent.instance.monthCount = this.monthCount;
       this.popupComponent.instance.isDisabled = `${this.disabled}` === 'true';
       this.popupComponent.instance.popupId = this.popupId;
 
       if (this.inline) {
         this._renderer.addClass(this.elementRef.nativeElement, 'ng-date-input--inline');
+        this._renderer.addClass(this.popupComponent.location.nativeElement, 'ng-date-popup-host--inline');
+        // lets the input's CSS width follow the calendar's, which grows with the month count
+        this._renderer.setStyle(this.elementRef.nativeElement, '--ng-date-month-count', String(this.monthCount), RendererStyleFlags2.DashCase);
+        // lets the CSS stack the months on narrow screens for the input too (media queries can't read the variable)
+        this._renderer.addClass(this.elementRef.nativeElement, `ng-date-input--months-${this.monthCount}`);
         if (this.modernTheme) {
           this._renderer.addClass(this.elementRef.nativeElement, 'ng-date-input--inline-modern');
         }
@@ -189,6 +198,11 @@ export class NgDateDirective implements ControlValueAccessor, HasNgDateConf, NgD
     }
   }
 
+  private get monthCount(): number {
+    const count = Math.floor(Number(this.months));
+    return count >= 1 ? count : 1;
+  }
+
   ngOnChanges(changes: SimpleChanges) {
     if (this.popupComponent && changes.disabled?.previousValue !== changes.disabled?.currentValue) {
       this.popupComponent.instance.isDisabled = `${this.disabled}` === 'true';
@@ -205,6 +219,32 @@ export class NgDateDirective implements ControlValueAccessor, HasNgDateConf, NgD
         // this.addEventListenerToInput('pointerup', this.popupComponent.instance.onInputTouch);
       }
     }
+  }
+
+  /** Opens the calendar popup, e.g. from your own button. No-op for an inline calendar. */
+  open(): void {
+    if (this.isDisabled) return;
+    this.popupComponent?.instance.open();
+  }
+
+  /** Commits a selection staged by showActionButtons and closes the popup - the same as its Apply button. */
+  apply(): void {
+    const popup = this.popupComponent?.instance;
+    if (popup?.isOpen) {
+      popup.apply();
+    }
+  }
+
+  /** Discards a selection staged by showActionButtons and closes the popup - the same as its Close button. */
+  close(): void {
+    const popup = this.popupComponent?.instance;
+    if (popup?.isOpen) {
+      popup.closePopup();
+    }
+  }
+
+  private get isDisabled(): boolean {
+    return `${this.disabled}` === 'true';
   }
 
   ngOnDestroy() {

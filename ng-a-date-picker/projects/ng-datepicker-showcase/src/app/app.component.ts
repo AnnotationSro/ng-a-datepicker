@@ -1,8 +1,14 @@
 import { Component } from '@angular/core';
 import { NgDateConfig } from '../../../ng-datepicker/src/lib/model/ng-date-public.model';
 import { DateRange } from '../../../ng-datepicker/src/lib/model/ng-date-range-public.model';
+import { DateRangePreset, ngDateRangePresets } from '../../../ng-datepicker/src/lib/model/ng-date-range-presets';
 
 type Theme = 'classic' | 'modern';
+
+/** An app's own presets, identified by its own enum. */
+enum ShowcaseRangePreset {
+  LastQuarter = 'last-quarter',
+}
 
 /** Each demo renders once per theme, and each needs its own model so the two sides don't drive each other. */
 function perTheme<T>(createValue: () => T): Record<Theme, T> {
@@ -55,6 +61,28 @@ export class AppComponent {
     displayFormat: 'dd.MM.yyyy',
   };
 
+  rangePresets: DateRangePreset<string>[] = [
+    ngDateRangePresets.today('Today'),
+    ngDateRangePresets.yesterday('Yesterday'),
+    ngDateRangePresets.lastDays(7, 'Last 7 days'),
+    ngDateRangePresets.lastDays(30, 'Last 30 days'),
+    ngDateRangePresets.thisWeek('This week'),
+    ngDateRangePresets.thisMonth('This month'),
+    ngDateRangePresets.lastMonth('Last month'),
+    {
+      id: ShowcaseRangePreset.LastQuarter,
+      label: 'Last quarter',
+      range: (today) => {
+        const quarterStartMonth = Math.floor(today.getMonth() / 3) * 3 - 3;
+        return {
+          start: new Date(today.getFullYear(), quarterStartMonth, 1),
+          end: new Date(today.getFullYear(), quarterStartMonth + 3, 0),
+        };
+      },
+    },
+  ];
+  presetsMinDate = new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() - 45);
+
   minDate = new Date(new Date().setDate(new Date().getDate() - 7));
   maxDate = new Date(new Date().setDate(new Date().getDate() + 7));
 
@@ -71,6 +99,19 @@ export class AppComponent {
     range: perTheme<DateRange>(() => ({ start: null, end: null })),
     inline: perTheme<any>(() => new Date()),
     inlineRange: perTheme<DateRange>(() => ({ start: null, end: null })),
+    inlineTime: perTheme<any>(() => new Date()),
+    twoMonths: perTheme<any>(() => new Date()),
+    rangeTwoMonths: perTheme<DateRange>(() => ({ start: null, end: null })),
+    inlineRangeTwoMonths: perTheme<DateRange>(() => ({ start: null, end: null })),
+    rangePresets: perTheme<DateRange>(() => ({ start: null, end: null })),
+    inlineRangePresets: perTheme<DateRange>(() => ({ start: null, end: null })),
+    externalControls: perTheme<DateRange>(() => ({ start: null, end: null })),
+  };
+
+  selectedPresetIds = {
+    rangePresets: perTheme<string | null>(() => null),
+    inlineRangePresets: perTheme<string | null>(() => null),
+    externalControls: perTheme<string | null>(() => null),
   };
 
   log($event: Event) {
