@@ -1,9 +1,12 @@
-import { Component } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, HostBinding, NgZone, OnDestroy, inject } from '@angular/core';
 import { NgDateConfig } from '../../../ng-datepicker/src/lib/model/ng-date-public.model';
 import { DateRange } from '../../../ng-datepicker/src/lib/model/ng-date-range-public.model';
 import { DateRangePreset, ngDateRangePresets } from '../../../ng-datepicker/src/lib/model/ng-date-range-presets';
 
 type Theme = 'classic' | 'modern';
+type ColorScheme = 'light' | 'dark';
+
+const COLOR_SCHEME_STORAGE_KEY = 'ng-datepicker-showcase.color-scheme';
 
 /** An app's own presets, identified by its own enum. */
 enum ShowcaseRangePreset {
@@ -20,9 +23,105 @@ function perTheme<T>(createValue: () => T): Record<Theme, T> {
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss'],
 })
-export class AppComponent {
+export class AppComponent implements AfterViewInit, OnDestroy {
+  private readonly hostElement = inject(ElementRef<HTMLElement>);
+  private readonly zone = inject(NgZone);
+  private onScroll?: () => void;
+  activeSectionId: string | null = null;
+
+  private readonly systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  /** Explicit choice from the toggle; null follows the operating system. */
+  private storedColorScheme: ColorScheme | null = this.readStoredColorScheme();
+  private readonly onSystemColorSchemeChange = () => this.zone.run(() => (this.isDark = this.resolveIsDark()));
+
+  @HostBinding('class.is-dark')
+  isDark = this.resolveIsDark();
+
+  toggleColorScheme(): void {
+    this.storedColorScheme = this.isDark ? 'light' : 'dark';
+    this.isDark = this.storedColorScheme === 'dark';
+    try {
+      localStorage.setItem(COLOR_SCHEME_STORAGE_KEY, this.storedColorScheme);
+    } catch {
+      // storage unavailable (e.g. privacy mode): the choice just isn't remembered
+    }
+  }
+
+  private resolveIsDark(): boolean {
+    return (this.storedColorScheme ?? (this.systemDarkQuery.matches ? 'dark' : 'light')) === 'dark';
+  }
+
+  private readStoredColorScheme(): ColorScheme | null {
+    try {
+      const stored = localStorage.getItem(COLOR_SCHEME_STORAGE_KEY);
+      return stored === 'light' || stored === 'dark' ? stored : null;
+    } catch {
+      return null;
+    }
+  }
+
   readonly themes: Theme[] = ['classic', 'modern'];
   readonly themeLabels: Record<Theme, string> = { classic: 'Classic', modern: 'Modern (Bootstrap)' };
+
+  /** Left-hand navigation; ids match the sections in the template. */
+  readonly navGroups: { id: string; label: string; items: { id: string; label: string }[] }[] = [
+    {
+      id: 'overview',
+      label: 'Overview',
+      items: [
+        { id: 'format-reference', label: 'Format reference' },
+      ],
+    },
+    {
+      id: 'single-date',
+      label: 'Single date',
+      items: [
+        { id: 'date-time', label: 'Date & time' },
+        { id: 'default-conf', label: 'Default conf' },
+        { id: 'time-only', label: 'Time only' },
+        { id: 'seconds', label: 'Seconds' },
+        { id: 'twelve-hour', label: '12h / AM-PM' },
+      ],
+    },
+    {
+      id: 'popup-options',
+      label: 'Popup options',
+      items: [
+        { id: 'action-buttons', label: 'Apply / Close buttons' },
+        { id: 'clearable', label: 'Clearable' },
+        { id: 'min-max', label: 'Min / max date' },
+        { id: 'append-to', label: 'appendTo' },
+      ],
+    },
+    {
+      id: 'date-range',
+      label: 'Date range',
+      items: [
+        { id: 'range', label: 'Date range' },
+        { id: 'range-presets', label: 'Quick presets' },
+        { id: 'external-controls', label: 'External controls' },
+      ],
+    },
+    {
+      id: 'inline',
+      label: 'Inline',
+      items: [
+        { id: 'inline-calendar', label: 'Inline calendar' },
+        { id: 'inline-range', label: 'Inline date range' },
+        { id: 'inline-time', label: 'Inline time picker' },
+      ],
+    },
+    {
+      id: 'multiple-months',
+      label: 'Multiple months',
+      items: [
+        { id: 'two-months', label: 'Two months' },
+        { id: 'range-two-months', label: 'Range - two months' },
+        { id: 'inline-range-two-months', label: 'Inline range - two months' },
+        { id: 'inline-range-presets', label: 'Inline range + presets' },
+      ],
+    },
+  ];
 
   dt = new Date();
   disabled = false;
@@ -123,5 +222,44 @@ export class AppComponent {
   logM($event: any) {
     // console.log('ngModel');
     // console.log($event);
+  }
+
+  ngAfterViewInit(): void {
+    const sections: HTMLElement[] = Array.from(this.hostElement.nativeElement.querySelectorAll('section.demo[id]'));
+    let frameRequested = false;
+    const updateActiveSection = () => {
+      frameRequested = false;
+      // the last section whose top has passed the upper part of the viewport is the one being read
+      const readingLine = 120;
+      const current = sections.filter((section) => section.getBoundingClientRect().top <= readingLine).pop()?.id ?? null;
+      if (current !== this.activeSectionId) {
+        this.zone.run(() => (this.activeSectionId = current));
+        this.revealActiveNavLink();
+      }
+    };
+    this.onScroll = () => {
+      if (!frameRequested) {
+        frameRequested = true;
+        requestAnimationFrame(updateActiveSection);
+      }
+    };
+    this.zone.runOutsideAngular(() => window.addEventListener('scroll', this.onScroll!, { passive: true }));
+    this.systemDarkQuery.addEventListener('change', this.onSystemColorSchemeChange);
+    updateActiveSection();
+  }
+
+  /** On small screens the nav is a horizontally scrolling row; keep the current link visible in it. */
+  private revealActiveNavLink(): void {
+    const nav: HTMLElement | null = this.hostElement.nativeElement.querySelector('.showcase-nav');
+    if (!nav || nav.scrollWidth <= nav.clientWidth) return;
+    requestAnimationFrame(() => {
+      const link: HTMLElement | null = nav.querySelector('.showcase-nav__link.is-active');
+      if (link) nav.scrollTo({ left: link.offsetLeft - nav.clientWidth / 2 + link.offsetWidth / 2, behavior: 'smooth' });
+    });
+  }
+
+  ngOnDestroy(): void {
+    if (this.onScroll) window.removeEventListener('scroll', this.onScroll);
+    this.systemDarkQuery.removeEventListener('change', this.onSystemColorSchemeChange);
   }
 }

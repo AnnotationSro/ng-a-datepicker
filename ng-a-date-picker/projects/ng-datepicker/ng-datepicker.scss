@@ -3,6 +3,8 @@ $text-lighter: #d8d8d8 !default;
 $text-dark: #212529 !default;
 
 $bg-light: #ffffff !default;
+// the panels are light, so their native controls (year/time inputs) must be too, even on a dark page
+$popup-color-scheme: light !default;
 $bg-active: #52b4f6 !default;
 
 $border-radius: 5px !default;
@@ -32,6 +34,9 @@ $range-presets-breakpoint: 576px !default;
   padding: $popup-padding;
 
   background: $bg-light;
+  // set explicitly: inheriting the page's text color would make it unreadable on a dark page
+  color: $text-dark;
+  color-scheme: $popup-color-scheme;
   border: $popup-border-width solid $border-color;
   border-radius: $border-radius;
 
