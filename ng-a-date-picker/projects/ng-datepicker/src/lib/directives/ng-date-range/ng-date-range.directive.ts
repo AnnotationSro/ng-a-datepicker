@@ -19,7 +19,7 @@ import {
   SimpleChanges,
   ViewContainerRef,
 } from '@angular/core';
-import { COMPOSITION_BUFFER_MODE, ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { AbstractControl, COMPOSITION_BUFFER_MODE, ControlValueAccessor, NG_VALIDATORS, NG_VALUE_ACCESSOR, ValidationErrors, Validator } from '@angular/forms';
 import { BasicDateFormat } from '@annotation/ng-parse';
 import { DateRangePreset } from '../../model/ng-date-range-presets';
 import { NG_DATEPICKER_CONF } from '../../conf/ng-datepicker.conf.token';
@@ -55,9 +55,16 @@ function isAndroid(): boolean {
       useExisting: forwardRef(() => NgDateRangeDirective),
       multi: true,
     },
+    {
+      provide: NG_VALIDATORS,
+      useExisting: forwardRef(() => NgDateRangeDirective),
+      multi: true,
+    },
   ],
 })
-export class NgDateRangeDirective implements ControlValueAccessor, HasNgDateConf, NgDateRangeDirectiveApi, OnInit, OnDestroy, OnChanges {
+export class NgDateRangeDirective
+  implements ControlValueAccessor, Validator, HasNgDateConf, NgDateRangeDirectiveApi, OnInit, OnDestroy, OnChanges
+{
   @Input() disabled: boolean;
 
   @Input() disablePopup: boolean = false;
@@ -69,6 +76,8 @@ export class NgDateRangeDirective implements ControlValueAccessor, HasNgDateConf
   @Input() months: number = 1;
   /** Quick-pick buttons next to the calendar; falls back to `rangePresets` of NG_DATEPICKER_CONF. */
   @Input() presets: DateRangePreset<unknown>[] | null = null;
+  /** Shows the built-in presets column; turn it off to drive the presets from your own UI via selectPreset(id). */
+  @Input() showPresets: boolean = true;
 
   /** Emits the `id` of a preset once its range is committed (on click, or on Apply with showActionButtons). */
   @Output() presetSelected = new EventEmitter<any>();
@@ -89,6 +98,7 @@ export class NgDateRangeDirective implements ControlValueAccessor, HasNgDateConf
     if (this.popupComponent) {
       this.popupComponent.instance.minDate = val ? this.parse.toDate(val) : undefined;
     }
+    this.onValidatorChange?.();
   }
 
   get minDate() {
@@ -102,6 +112,7 @@ export class NgDateRangeDirective implements ControlValueAccessor, HasNgDateConf
     if (this.popupComponent) {
       this.popupComponent.instance.maxDate = val ? this.parse.toDate(val) : undefined;
     }
+    this.onValidatorChange?.();
   }
 
   get maxDate() {
@@ -122,6 +133,7 @@ export class NgDateRangeDirective implements ControlValueAccessor, HasNgDateConf
 
   onChange: (value: any) => void;
   onTouched: () => void;
+  private onValidatorChange?: () => void;
 
   private _composing = false;
 
@@ -154,6 +166,7 @@ export class NgDateRangeDirective implements ControlValueAccessor, HasNgDateConf
       this.popupComponent.instance.inline = this.inline;
       this.popupComponent.instance.monthCount = this.monthCount;
       this.popupComponent.instance.presets = this.resolvedPresets;
+      this.popupComponent.instance.showPresets = this.showPresets;
       this.popupComponent.instance.presetsTitle = this.ngDatepickerConf?.labels?.rangePresets ?? 'Presets';
       this.popupComponent.instance.isDisabled = `${this.disabled}` === 'true';
       this.popupComponent.instance.popupId = this.popupId;
@@ -161,7 +174,7 @@ export class NgDateRangeDirective implements ControlValueAccessor, HasNgDateConf
       if (this.inline) {
         this._renderer.addClass(this.elementRef.nativeElement, 'ng-date-input--inline');
         this._renderer.addClass(this.popupComponent.location.nativeElement, 'ng-date-popup-host--inline');
-        if (this.resolvedPresets.length) {
+        if (this.showPresets && this.resolvedPresets.length) {
           this._renderer.addClass(this.elementRef.nativeElement, 'ng-date-input--inline-presets');
         }
         // lets the input's CSS width follow the calendar's, which grows with the month count
@@ -192,6 +205,15 @@ export class NgDateRangeDirective implements ControlValueAccessor, HasNgDateConf
     }
   }
 
+  private toggleInlinePresetsClass(): void {
+    if (!this.inline) return;
+    if (this.showPresets && this.resolvedPresets.length) {
+      this._renderer.addClass(this.elementRef.nativeElement, 'ng-date-input--inline-presets');
+    } else {
+      this._renderer.removeClass(this.elementRef.nativeElement, 'ng-date-input--inline-presets');
+    }
+  }
+
   private get resolvedPresets(): DateRangePreset<unknown>[] {
     return this.presets ?? this.ngDatepickerConf?.rangePresets ?? [];
   }
@@ -204,6 +226,10 @@ export class NgDateRangeDirective implements ControlValueAccessor, HasNgDateConf
   ngOnChanges(changes: SimpleChanges) {
     if (this.popupComponent && changes.presets) {
       this.popupComponent.instance.presets = this.resolvedPresets;
+    }
+    if (this.popupComponent && changes.showPresets) {
+      this.popupComponent.instance.showPresets = this.showPresets;
+      this.toggleInlinePresetsClass();
     }
 
     if (this.popupComponent && changes.disabled?.previousValue !== changes.disabled?.currentValue) {
@@ -323,6 +349,29 @@ export class NgDateRangeDirective implements ControlValueAccessor, HasNgDateConf
     this.popupComponent?.instance?.closePopup();
 
     this.elementRef.nativeElement.focus();
+  }
+
+  /** Errors use the keys of the single-date validators: `minDate` / `maxDate`. */
+  validate(control: AbstractControl): ValidationErrors | null {
+    if (!control.value || (!this.minDate && !this.maxDate)) return null;
+
+    const range = this.convertNgValueToDtValue(control.value, undefined);
+    const ends = [range?.start, range?.end].filter((date) => !!date);
+    const min = this.minDate ? this.parse.toDate(this.minDate) : null;
+    const max = this.maxDate ? this.parse.toDate(this.maxDate) : null;
+
+    const errors: ValidationErrors = {};
+    if (min && ends.some((date) => +date < +min)) {
+      errors.minDate = { rejectedValue: control.value, minDateAllowed: this.minDate };
+    }
+    if (max && ends.some((date) => +date > +max)) {
+      errors.maxDate = { rejectedValue: control.value, maxDateAllowed: this.maxDate };
+    }
+    return Object.keys(errors).length ? errors : null;
+  }
+
+  registerOnValidatorChange(fn: () => void): void {
+    this.onValidatorChange = fn;
   }
 
   registerOnChange(fn: (_: any) => void): void {

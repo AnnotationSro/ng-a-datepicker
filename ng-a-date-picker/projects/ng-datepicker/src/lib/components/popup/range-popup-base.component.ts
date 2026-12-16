@@ -40,6 +40,8 @@ export abstract class RangePopupBaseComponent extends PositionedPopupBase<NgDate
   private _presets: DateRangePreset<unknown>[] = [];
 
   @Input() public presetsTitle = 'Presets';
+  /** False hides the built-in presets column; the presets still work through selectPreset(id). */
+  @Input() public showPresets = true;
 
   protected get directiveApi(): NgDateRangeDirectiveApi {
     return this.ngDateRangeDirective;
@@ -93,13 +95,13 @@ export abstract class RangePopupBaseComponent extends PositionedPopupBase<NgDate
     }
 
     this.ngDateRangeDirective.addEventListenerToInput('pointerup', this.onInputTouch);
-    this.ngDateRangeDirective.addEventListenerToInput('keydown', this.onInputKeydown);
+    this.addKeyboardListeners(this.onInputKeydown);
     this.movePopupIfAppended();
   }
 
   ngOnDestroy(): void {
     this.ngDateRangeDirective.removeEventListenerFromInput('pointerup', this.onInputTouch);
-    this.ngDateRangeDirective.removeEventListenerFromInput('keydown', this.onInputKeydown);
+    this.removeKeyboardListeners(this.onInputKeydown);
     document.removeEventListener('pointerdown', this.onFocusOut);
     super.ngOnDestroy();
   }
@@ -143,6 +145,7 @@ export abstract class RangePopupBaseComponent extends PositionedPopupBase<NgDate
 
     this.resolvePresets();
     this.readDays();
+    this.keyboardNavigation = false;
     this.isOpen = true;
     this.ngDateRangeDirective.setAriaExpanded(true);
     this.updateAriaActiveDescendant();
@@ -187,6 +190,7 @@ export abstract class RangePopupBaseComponent extends PositionedPopupBase<NgDate
     }
 
     this.isOpen = false;
+    this.keyboardNavigation = false;
     this.ngDateRangeDirective.setAriaExpanded(false);
     this.ngDateRangeDirective.setAriaActiveDescendant(null);
     this.removePositionListeners();
@@ -194,8 +198,8 @@ export abstract class RangePopupBaseComponent extends PositionedPopupBase<NgDate
     this.ngDateRangeDirective.onTouched();
   }
 
-  private updateAriaActiveDescendant(): void {
-    if (!this.focusedDate || !this.popupId) {
+  protected updateAriaActiveDescendant(): void {
+    if (!this.keyboardNavigation || !this.focusedDate || !this.popupId) {
       this.ngDateRangeDirective.setAriaActiveDescendant(null);
       return;
     }
@@ -452,7 +456,7 @@ export abstract class RangePopupBaseComponent extends PositionedPopupBase<NgDate
   }
 
   isFocused(date: Date): boolean {
-    return !!this.focusedDate && this.focusedDate.toLocaleDateString() === date.toLocaleDateString();
+    return this.keyboardNavigation && !!this.focusedDate && this.focusedDate.toLocaleDateString() === date.toLocaleDateString();
   }
 
   private onInputKeydown = (e: KeyboardEvent) => {
@@ -460,19 +464,30 @@ export abstract class RangePopupBaseComponent extends PositionedPopupBase<NgDate
       if (e.key === 'ArrowDown') {
         e.preventDefault();
         this.onInputTouch();
+        this.setKeyboardNavigation(true);
+      }
+      return;
+    }
+
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (this.showActionButtons && this.pendingRange) {
+        this.closePopup();
+      } else {
+        this.closePopupInternal();
+      }
+      return;
+    }
+
+    if (!this.keyboardNavigation) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        this.setKeyboardNavigation(true);
       }
       return;
     }
 
     switch (e.key) {
-      case 'Escape':
-        e.preventDefault();
-        if (this.showActionButtons && this.pendingRange) {
-          this.closePopup();
-        } else {
-          this.closePopupInternal();
-        }
-        break;
       case 'ArrowLeft':
         e.preventDefault();
         this.moveFocusedDate(-1);

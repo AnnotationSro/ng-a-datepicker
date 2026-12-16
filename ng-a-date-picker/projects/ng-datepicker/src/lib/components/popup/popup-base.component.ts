@@ -87,13 +87,13 @@ export abstract class PopupBaseComponent extends PositionedPopupBase<NgDateDirec
     }
 
     this.ngDateDirective.addEventListenerToInput('pointerup', this.onInputTouch);
-    this.ngDateDirective.addEventListenerToInput('keydown', this.onInputKeydown);
+    this.addKeyboardListeners(this.onInputKeydown);
     this.movePopupIfAppended();
   }
 
   ngOnDestroy() {
     this.ngDateDirective.removeEventListenerFromInput('pointerup', this.onInputTouch);
-    this.ngDateDirective.removeEventListenerFromInput('keydown', this.onInputKeydown);
+    this.removeKeyboardListeners(this.onInputKeydown);
     document.removeEventListener('pointerdown', this.onFocusOut);
     super.ngOnDestroy();
   }
@@ -160,13 +160,6 @@ export abstract class PopupBaseComponent extends PositionedPopupBase<NgDateDirec
     this.config.minutes = types.includes(DateType.Minutes);
     this.config.seconds = types.includes(DateType.Seconds);
     this.config.dayPeriod = this.config.hours === '12';
-
-    // A time-only picker has no calendar day to click to close itself, so without action
-    // buttons the popup could only ever be dismissed by clicking outside of it.
-    const isTimeOnly = !this.config.year && !this.config.month && !this.config.date && this.config.hours !== 'off';
-    if (isTimeOnly && !this.inline) {
-      this.showActionButtons = true;
-    }
   }
 
   private readDays() {
@@ -194,6 +187,7 @@ export abstract class PopupBaseComponent extends PositionedPopupBase<NgDateDirec
     document.removeEventListener('pointerdown', this.onFocusOut);
 
     this.syncFromInput();
+    this.keyboardNavigation = false;
     this.isOpen = true;
     this.ngDateDirective.setAriaExpanded(true);
     this.updateAriaActiveDescendant();
@@ -226,6 +220,7 @@ export abstract class PopupBaseComponent extends PositionedPopupBase<NgDateDirec
     }
 
     this.isOpen = false;
+    this.keyboardNavigation = false;
     this.ngDateDirective.setAriaExpanded(false);
     this.ngDateDirective.setAriaActiveDescendant(null);
     this.removePositionListeners();
@@ -233,8 +228,8 @@ export abstract class PopupBaseComponent extends PositionedPopupBase<NgDateDirec
     this.ngDateDirective.onTouched();
   }
 
-  private updateAriaActiveDescendant(): void {
-    if (!this.focusedDate || !this.popupId) {
+  protected updateAriaActiveDescendant(): void {
+    if (!this.keyboardNavigation || !this.focusedDate || !this.popupId) {
       this.ngDateDirective.setAriaActiveDescendant(null);
       return;
     }
@@ -466,7 +461,7 @@ export abstract class PopupBaseComponent extends PositionedPopupBase<NgDateDirec
   }
 
   isFocused(date: Date): boolean {
-    return !!this.focusedDate && this.focusedDate.toLocaleDateString() === date.toLocaleDateString();
+    return this.keyboardNavigation && !!this.focusedDate && this.focusedDate.toLocaleDateString() === date.toLocaleDateString();
   }
 
   private onInputKeydown = (e: KeyboardEvent) => {
@@ -474,52 +469,57 @@ export abstract class PopupBaseComponent extends PositionedPopupBase<NgDateDirec
       if (e.key === 'ArrowDown') {
         e.preventDefault();
         this.onInputTouch();
+        this.setKeyboardNavigation(this.config.date);
       }
       return;
     }
 
+    if (e.key === 'ArrowDown' && !this.keyboardNavigation && this.config.date) {
+      e.preventDefault();
+      this.setKeyboardNavigation(true);
+      return;
+    }
+
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (this.showActionButtons && this.pendingCommit) {
+        this.closePopup();
+      } else {
+        this.closePopupInternal();
+      }
+      return;
+    }
+
+    if (!this.keyboardNavigation || !this.config.date) {
+      return;
+    }
+
     switch (e.key) {
-      case 'Escape':
-        e.preventDefault();
-        if (this.showActionButtons && this.pendingCommit) {
-          this.closePopup();
-        } else {
-          this.closePopupInternal();
-        }
-        break;
       case 'ArrowLeft':
-        if (this.config.date) {
-          e.preventDefault();
-          this.moveFocusedDate(-1);
-        }
+        e.preventDefault();
+        this.moveFocusedDate(-1);
         break;
       case 'ArrowRight':
-        if (this.config.date) {
-          e.preventDefault();
-          this.moveFocusedDate(1);
-        }
+        e.preventDefault();
+        this.moveFocusedDate(1);
         break;
       case 'ArrowUp':
-        if (this.config.date) {
-          e.preventDefault();
-          this.moveFocusedDate(-7);
-        }
+        e.preventDefault();
+        this.moveFocusedDate(-7);
         break;
       case 'ArrowDown':
-        if (this.config.date) {
-          e.preventDefault();
-          this.moveFocusedDate(7);
-        }
+        e.preventDefault();
+        this.moveFocusedDate(7);
         break;
       case 'PageUp':
-        if (this.config.date && !this.wouldBeOutOfBounds(false)) {
+        if (!this.wouldBeOutOfBounds(false)) {
           e.preventDefault();
           this.removeMonth();
           this.shiftFocusedDateByMonths(-1);
         }
         break;
       case 'PageDown':
-        if (this.config.date && !this.wouldBeOutOfBounds(true)) {
+        if (!this.wouldBeOutOfBounds(true)) {
           e.preventDefault();
           this.addMonth();
           this.shiftFocusedDateByMonths(1);
@@ -527,7 +527,7 @@ export abstract class PopupBaseComponent extends PositionedPopupBase<NgDateDirec
         break;
       case 'Enter':
       case ' ':
-        if (this.config.date && !this.isOutOfBounds(this.focusedDate)) {
+        if (!this.isOutOfBounds(this.focusedDate)) {
           e.preventDefault();
           this.setDate(new Date(this.focusedDate));
         }

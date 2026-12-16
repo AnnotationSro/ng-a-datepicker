@@ -31,7 +31,8 @@
     <h2 class="card__title">Date &amp; time <span class="card__badge">custom conf, minDate validation, keyboard nav</span></h2>
     <pre class="card__code">ngDateConf: NgDateConfig = {{ ngDateConf | json }}</pre>
     <p class="card__hint">
-      Keyboard: focus the input, ArrowDown opens, arrow keys move, PageUp/PageDown change month, Enter picks, Escape closes.
+      Keyboard: ArrowDown opens the calendar (or starts navigating an open one), then arrow keys move, PageUp/PageDown change
+      month, Enter/Space picks, Escape closes. Typing into the input gives the keys back to the text.
       <button type="button" class="example__toggle-btn" (click)="disabled = !disabled">{{ disabled ? 'Enable' : 'Disable' }}</button>
     </p>
 
@@ -45,7 +46,7 @@
           [ngDate]="ngDateConf"
           [modernTheme]="theme === 'modern'"
           [disabled]="disabled"
-          minDate="2020-01-01T00:00"
+          minDate="2020-01-01T00:00:00"
           (change)="log($event)"
           (ngModelChange)="logM($event)"
           #model="ngModel"
@@ -84,7 +85,7 @@
   </section>
 
   <section class="card">
-    <h2 class="card__title">Time only <span class="card__badge">action buttons always on</span></h2>
+    <h2 class="card__title">Time only <span class="card__badge">changes apply immediately, no action buttons</span></h2>
     <pre class="card__code">ngDateConfTime: NgDateConfig = {{ ngDateConfTime | json }}</pre>
 
     <div class="compare">
@@ -466,6 +467,7 @@ The buttons below the calendar call picker.selectPreset(id) / picker.apply() / p
     <h2 class="card__title">External controls <span class="card__badge">#picker="ngDateRange" + ngDateKeepOpen</span></h2>
     <pre class="card__code">showActionButtons: true - the buttons call picker.open() / selectPreset(id) / apply() / close()
 They carry the ngDateKeepOpen attribute, so clicking them doesn't count as a click outside the open popup.
+[showPresets]="false" hides the built-in presets column; selectPreset(id) keeps working.
 The presets heading comes from NgDatepickerModule.forRoot({{ '{' }} labels: {{ '{' }} rangePresets: 'Quick select' {{ '}' }} {{ '}' }}).</pre>
 
     <div class="compare">
@@ -477,6 +479,7 @@ The presets heading comes from NgDatepickerModule.forRoot({{ '{' }} labels: {{ '
           [(ngModel)]="values.externalControls[theme]"
           [ngDateRange]="ngDateRangeConf"
           [presets]="rangePresets"
+          [showPresets]="showBuiltInPresets"
           [showActionButtons]="true"
           [modernTheme]="theme === 'modern'"
           (presetSelected)="selectedPresetIds.externalControls[theme] = $event"
@@ -487,6 +490,9 @@ The presets heading comes from NgDatepickerModule.forRoot({{ '{' }} labels: {{ '
           <button type="button" class="example__toggle-btn" ngDateKeepOpen (click)="picker.selectPreset('last-7-days')">Select "Last 7 days"</button>
           <button type="button" class="example__toggle-btn" ngDateKeepOpen (click)="picker.apply()">Apply</button>
           <button type="button" class="example__toggle-btn" ngDateKeepOpen (click)="picker.close()">Close</button>
+          <button type="button" class="example__toggle-btn" ngDateKeepOpen (click)="showBuiltInPresets = !showBuiltInPresets">
+            {{ showBuiltInPresets ? 'Hide' : 'Show' }} built-in presets
+          </button>
         </div>
         <div class="example__status">
           <span class="status-pill">start: {{ values.externalControls[theme]?.start }}</span>

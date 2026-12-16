@@ -105,12 +105,42 @@ export abstract class PositionedPopupBase<TApi extends PopupHostApi> implements 
   public popupLeft: number;
   public popupTop: number;
 
+  /**
+   * Arrow keys, Enter and Space drive the calendar only after ArrowDown switched to keyboard navigation.
+   * Until then, and again after any edit of the input text, they keep editing the input: the popup opens
+   * on every click into it, and taking these keys would block moving the caret and replace a typed date
+   * (with a space in its format) by the calendar's focused day.
+   */
+  protected keyboardNavigation = false;
+
   protected abstract get directiveApi(): TApi;
+
+  protected abstract updateAriaActiveDescendant(): void;
 
   private readonly changeDetector = inject(ChangeDetectorRef);
   private pendingPositionFrame: number | null = null;
 
   constructor(protected _elementRef: ElementRef<HTMLElement>) {}
+
+  protected setKeyboardNavigation(active: boolean): void {
+    if (this.keyboardNavigation === active) return;
+
+    this.keyboardNavigation = active;
+    this.updateAriaActiveDescendant();
+    this.changeDetector.markForCheck();
+  }
+
+  protected readonly onInputEdited = () => this.setKeyboardNavigation(false);
+
+  protected addKeyboardListeners(onKeydown: (e: KeyboardEvent) => void): void {
+    this.directiveApi.addEventListenerToInput('keydown', onKeydown);
+    this.directiveApi.addEventListenerToInput('input', this.onInputEdited);
+  }
+
+  protected removeKeyboardListeners(onKeydown: (e: KeyboardEvent) => void): void {
+    this.directiveApi.removeEventListenerFromInput('keydown', onKeydown);
+    this.directiveApi.removeEventListenerFromInput('input', this.onInputEdited);
+  }
 
   protected movePopupIfAppended(): void {
     if (this.appendTo) {

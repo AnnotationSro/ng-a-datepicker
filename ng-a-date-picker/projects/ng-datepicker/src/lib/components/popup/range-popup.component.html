@@ -7,14 +7,14 @@
     [class.ng-date-popup--disabled]="isDisabled"
     [class.ng-date-popup--multi-month]="monthCount > 1"
     [style.--ng-date-month-count]="monthCount"
-    [class.ng-date-popup--with-presets]="resolvedPresets.length > 0"
+    [class.ng-date-popup--with-presets]="showPresets && resolvedPresets.length > 0"
     [attr.role]="inline ? null : 'dialog'"
     aria-label="Choose date range"
     *ngIf="isOpen"
   >
     <div
       class="ng-date-popup--presets"
-      *ngIf="resolvedPresets.length > 0"
+      *ngIf="showPresets && resolvedPresets.length > 0"
       role="group"
       [attr.aria-labelledby]="popupId + '-presets-title'"
     >

@@ -81,6 +81,7 @@ export class AppComponent {
       },
     },
   ];
+  showBuiltInPresets = true;
   presetsMinDate = new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() - 45);
 
   minDate = new Date(new Date().setDate(new Date().getDate() - 7));
