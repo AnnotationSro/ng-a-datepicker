@@ -10,6 +10,8 @@ $border-color: #ced4da !default;
 $border-color-active: #9fd6fa !default;
 $border-color-shadow: #3facf5 !default;
 
+$popup-width: 300px !default;
+
 
 .ng-date-popup {
   // Position is always computed in JS from the input's real getBoundingClientRect() (see
@@ -26,7 +28,7 @@ $border-color-shadow: #3facf5 !default;
   border: 2px solid $border-color;
   border-radius: $border-radius;
 
-  width: 300px;
+  width: $popup-width;
 
   transition: opacity 0.05s;
 
@@ -38,6 +40,8 @@ $border-color-shadow: #3facf5 !default;
     position: static;
     margin-top: 5px;
     z-index: auto;
+    // pinned, so its outer width is exactly `width` and `input.ng-date-input--inline` can match it
+    box-sizing: border-box;
   }
 
   &.ng-date-popup--disabled {
@@ -227,6 +231,12 @@ $border-color-shadow: #3facf5 !default;
   border-color: $bg-active;
 }
 
+// The input of an inline calendar takes the calendar's width, so the two line up as one control.
+input.ng-date-input--inline {
+  box-sizing: border-box;
+  width: $popup-width;
+}
+
 .ng-date-clear-wrapper {
   position: relative;
   display: inline-block;
@@ -349,6 +359,10 @@ $ng-a-datepicker-modern-input-padding: .350rem .75rem !default;
 
 
 
+input.ng-date-input--inline.ng-date-input--inline-modern {
+  width: $ng-a-datepicker-modern-panel-width;
+}
+
 .ng-date-popup.ng-date-popup--modern-panel {
   background: $ng-a-datepicker-modern-panel-bg;
   border: $ng-a-datepicker-modern-panel-border-width $ng-a-datepicker-modern-panel-border-style $ng-a-datepicker-modern-panel-border-color;
@@ -356,6 +370,10 @@ $ng-a-datepicker-modern-input-padding: .350rem .75rem !default;
   box-shadow: $ng-a-datepicker-modern-panel-shadow;
   padding: $ng-a-datepicker-modern-panel-spacing;
   width: $ng-a-datepicker-modern-panel-width;
+
+  &.position-inline {
+    box-shadow: none;
+  }
 
   .ng-date-popup--modern-header {
     display: flex;

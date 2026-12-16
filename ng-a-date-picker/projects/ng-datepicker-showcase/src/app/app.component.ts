@@ -2,86 +2,76 @@ import { Component } from '@angular/core';
 import { NgDateConfig } from '../../../ng-datepicker/src/lib/model/ng-date-public.model';
 import { DateRange } from '../../../ng-datepicker/src/lib/model/ng-date-range-public.model';
 
+type Theme = 'classic' | 'modern';
+
+/** Each demo renders once per theme, and each needs its own model so the two sides don't drive each other. */
+function perTheme<T>(createValue: () => T): Record<Theme, T> {
+  return { classic: createValue(), modern: createValue() };
+}
+
 @Component({
   selector: 'a-date-app-root',
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss'],
 })
 export class AppComponent {
-  title = 'ng-datepicker-showcase';
+  readonly themes: Theme[] = ['classic', 'modern'];
+  readonly themeLabels: Record<Theme, string> = { classic: 'Classic', modern: 'Modern (Bootstrap)' };
 
   dt = new Date();
-  currentDateTime = new Date();
+  disabled = false;
+
   ngDateConf: NgDateConfig = {
     displayFormat: 'dd.MM.yyyy o HH:mm',
     modelConverter: 'string-iso-datetime',
-    // firstValueConverter: 'date',
   };
 
-  currentDateTime2 = new Date();
-  ngDateConf2: NgDateConfig = {
+  ngDateConfTime: NgDateConfig = {
     displayFormat: 'HH:mm',
     modelConverter: 'string-iso-time',
-    // firstValueConverter: 'date',
   };
 
-  currentDateTime3 = new Date();
-  disabled = false;
-
-  currentDateTime4 = new Date();
   ngDateConfSeconds: NgDateConfig = {
     displayFormat: 'dd.MM.yyyy HH:mm:ss',
     modelConverter: 'string-iso-datetime',
   };
 
-  currentDateTime5 = new Date();
   ngDateConf12h: NgDateConfig = {
     displayFormat: 'dd.MM.yyyy hh:mm a',
     modelConverter: 'string-iso-datetime',
   };
 
-  currentDateTime6 = new Date();
-  ngDateConfActionButtons: NgDateConfig = {
+  ngDateConfDateTime: NgDateConfig = {
     displayFormat: 'dd.MM.yyyy HH:mm',
     modelConverter: 'string-iso-datetime',
   };
 
-  currentDateTime7 = new Date();
-  ngDateConfAppendTo: NgDateConfig = {
-    displayFormat: 'dd.MM.yyyy HH:mm',
-    modelConverter: 'string-iso-datetime',
-  };
-
-  currentDateTime8: Date | null = new Date();
-  ngDateConfClearable: NgDateConfig = {
+  ngDateConfDate: NgDateConfig = {
     displayFormat: 'dd.MM.yyyy',
     modelConverter: 'string-iso-date',
   };
 
-  currentDateTime9 = new Date();
-  ngDateConfModern: NgDateConfig = {
-    displayFormat: 'dd.MM.yyyy hh:mm a',
-    modelConverter: 'string-iso-datetime',
-  };
-
-  currentDateTime10 = new Date();
-  ngDateConfMinMax: NgDateConfig = {
-    displayFormat: 'dd.MM.yyyy HH:mm',
-    modelConverter: 'string-iso-datetime',
-  };
-  minDate10 = new Date(new Date().setDate(new Date().getDate() - 7));
-  maxDate10 = new Date(new Date().setDate(new Date().getDate() + 7));
-
-  dateRange: DateRange = { start: null, end: null };
-  dateRangeModern: DateRange = { start: null, end: null };
   ngDateRangeConf: NgDateConfig = {
     displayFormat: 'dd.MM.yyyy',
   };
 
-  inlineDate: Date | null = new Date();
-  inlineDateModern: Date | null = new Date();
-  inlineRange: DateRange = { start: null, end: null };
-  inlineRangeModern: DateRange = { start: null, end: null };
+  minDate = new Date(new Date().setDate(new Date().getDate() - 7));
+  maxDate = new Date(new Date().setDate(new Date().getDate() + 7));
+
+  values = {
+    dateTime: perTheme<any>(() => new Date()),
+    defaultConf: perTheme<any>(() => new Date()),
+    time: perTheme<any>(() => new Date()),
+    seconds: perTheme<any>(() => new Date()),
+    twelveHour: perTheme<any>(() => new Date()),
+    actionButtons: perTheme<any>(() => new Date()),
+    clearable: perTheme<any>(() => new Date()),
+    minMax: perTheme<any>(() => new Date()),
+    appendTo: perTheme<any>(() => new Date()),
+    range: perTheme<DateRange>(() => ({ start: null, end: null })),
+    inline: perTheme<any>(() => new Date()),
+    inlineRange: perTheme<DateRange>(() => ({ start: null, end: null })),
+  };
 
   log($event: Event) {
     // console.log('change');

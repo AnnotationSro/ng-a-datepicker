@@ -144,7 +144,12 @@ export class NgDateRangeDirective implements ControlValueAccessor, HasNgDateConf
       this.popupComponent.instance.isDisabled = `${this.disabled}` === 'true';
       this.popupComponent.instance.popupId = this.popupId;
 
-      if (!this.inline) {
+      if (this.inline) {
+        this._renderer.addClass(this.elementRef.nativeElement, 'ng-date-input--inline');
+        if (this.modernTheme) {
+          this._renderer.addClass(this.elementRef.nativeElement, 'ng-date-input--inline-modern');
+        }
+      } else {
         this._renderer.setAttribute(this.elementRef.nativeElement, 'aria-haspopup', 'dialog');
         this._renderer.setAttribute(this.elementRef.nativeElement, 'aria-expanded', 'false');
       }

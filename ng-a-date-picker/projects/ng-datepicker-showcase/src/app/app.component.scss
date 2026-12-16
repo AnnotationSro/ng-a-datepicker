@@ -31,7 +31,7 @@ input[ngDate] {
 }
 
 .showcase {
-  max-width: 860px;
+  max-width: 960px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -118,16 +118,49 @@ input[ngDate] {
   color: var(--sc-text-muted);
 }
 
-.example {
+.card__hint {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--sc-text-muted);
 }
 
-.example--column {
+.compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+
+  @media (max-width: 720px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.compare__col {
+  display: flex;
   flex-direction: column;
   align-items: flex-start;
+  gap: 10px;
+
+  & + & {
+    border-left: 1px dashed var(--sc-border-color);
+    padding-left: 24px;
+
+    @media (max-width: 720px) {
+      border-left: 0;
+      padding-left: 0;
+    }
+  }
+}
+
+.compare__label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--sc-text-muted);
 }
 
 .example__input {
