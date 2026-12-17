@@ -9,7 +9,8 @@ import { HasNgDateConf } from '../../conf/has-ng-date-conf';
 
 @Directive({
   // eslint-disable-next-line @angular-eslint/directive-selector
-  selector: '[maxDate]',
+  // [ngDateRange] validates min/max itself: its value is a {start, end} pair, not a date
+  selector: '[maxDate]:not([ngDateRange])',
   providers: [
     {
       provide: NG_VALIDATORS,

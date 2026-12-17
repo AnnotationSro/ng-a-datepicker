@@ -4,7 +4,10 @@
     class="ng-date-popup position-{{ position }}"
     [style.left.px]="popupLeft"
     [style.top.px]="popupTop"
-    role="dialog"
+    [class.ng-date-popup--disabled]="isDisabled"
+    [class.ng-date-popup--multi-month]="monthCount > 1"
+    [style.--ng-date-month-count]="monthCount"
+    [attr.role]="inline ? null : 'dialog'"
     aria-label="Choose date"
     *ngIf="isOpen"
   >
@@ -13,7 +16,7 @@
         <button (click)="removeMonth()" type="button" class="ng-date-popup--prev" [disabled]="wouldBeOutOfBounds(false)">
           <span class="fas fa-chevron-left"></span>
         </button>
-        <span class="ng-date-popup--month">{{ val | date: 'LLLL' }}</span>
+        <span class="ng-date-popup--month">{{ viewMonth | date : 'LLLL' }}</span>
         <button (click)="addMonth()" type="button" class="ng-date-popup--next" [disabled]="wouldBeOutOfBounds(true)">
           <span class="fas fa-chevron-right"></span>
         </button>
@@ -24,37 +27,48 @@
         type="number"
         class="ng-date-popup--year"
         *ngIf="config.year"
-        [ngModel]="val.getFullYear()"
+        [ngModel]="viewMonth.getFullYear()"
         (ngModelChange)="setYear($event)"
       />
     </div>
 
-    <div class="ng-date-popup--date" *ngIf="config.date">
-      <div class="ng-date-popup--days">
-        <div *ngFor="let day of localizedDays">{{ day }}</div>
-      </div>
+    <div class="ng-date-popup--date ng-date-popup--months" *ngIf="config.date">
+      <div class="ng-date-popup--month-view" *ngFor="let view of monthViews">
+        <div class="ng-date-popup--month-caption" *ngIf="monthCount > 1">{{ view.month | date : 'LLLL y' }}</div>
 
-      <div class="ng-date-popup--date-row" role="grid">
-        <ng-container *ngFor="let day of days; let i = index">
-          <div
-            [id]="popupId + '-day-' + day.date.getTime()"
-            class="ng-date-popup--date-day"
-            role="gridcell"
-            [attr.aria-selected]="compareDate(day.date)"
-            [attr.aria-disabled]="isOutOfBounds(day.date)"
-            [attr.aria-label]="day.date | date: 'fullDate'"
-            [ngClass]="{
-              'ng-date-popup--date-weekend': !day.currentMonth,
-              'ng-date-popup--date-disabled': isOutOfBounds(day.date),
-              'ng-date-popup--date-active': compareDate(day.date),
-              'ng-date-popup--date-focused': isFocused(day.date)
-            }"
-            (click)="!isOutOfBounds(day.date) && setDate(day.date)"
-          >
-            {{ day.day }}
-          </div>
-          <div class="ng-date-popup--date-row-separator" *ngIf="day.dayOfWeek === 6"></div>
-        </ng-container>
+        <div class="ng-date-popup--days">
+          <div *ngFor="let day of localizedDays">{{ day }}</div>
+        </div>
+
+        <div class="ng-date-popup--date-row" role="grid">
+          <ng-container *ngFor="let day of view.days">
+            <!-- with several months, days spilling over from a neighbouring month are left blank: that month shows them itself -->
+            <div
+              *ngIf="!day.currentMonth && monthCount > 1"
+              class="ng-date-popup--date-day ng-date-popup--date-placeholder"
+              aria-hidden="true"
+            ></div>
+            <div
+              *ngIf="day.currentMonth || monthCount === 1"
+              [id]="popupId + '-day-' + day.date.getTime()"
+              class="ng-date-popup--date-day"
+              role="gridcell"
+              [attr.aria-selected]="compareDate(day.date)"
+              [attr.aria-disabled]="isOutOfBounds(day.date)"
+              [attr.aria-label]="day.date | date : 'fullDate'"
+              [ngClass]="{
+                'ng-date-popup--date-weekend': !day.currentMonth,
+                'ng-date-popup--date-disabled': isOutOfBounds(day.date),
+                'ng-date-popup--date-active': compareDate(day.date),
+                'ng-date-popup--date-focused': isFocused(day.date)
+              }"
+              (click)="!isOutOfBounds(day.date) && setDate(day.date)"
+            >
+              {{ day.day }}
+            </div>
+            <div class="ng-date-popup--date-row-separator" *ngIf="day.dayOfWeek === 6"></div>
+          </ng-container>
+        </div>
       </div>
     </div>
 

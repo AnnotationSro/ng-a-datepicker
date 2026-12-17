@@ -9,7 +9,8 @@ import { ApiNgDateModelValueConverter, NgDateConfig, StandardModelValueConverter
 
 @Directive({
   // eslint-disable-next-line @angular-eslint/directive-selector
-  selector: '[minDate]',
+  // [ngDateRange] validates min/max itself: its value is a {start, end} pair, not a date
+  selector: '[minDate]:not([ngDateRange])',
   providers: [
     {
       provide: NG_VALIDATORS,

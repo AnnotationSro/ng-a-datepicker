@@ -10,4 +10,5 @@ export interface NgDateRangeDirectiveApi extends PopupHostApi {
   readValue: () => NgDateRangeValue;
   changeValue: (value: DateRange) => void;
   getLocale: () => string;
+  notifyPresetSelected: (id: unknown) => void;
 }
