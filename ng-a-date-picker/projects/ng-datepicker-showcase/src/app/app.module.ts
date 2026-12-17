@@ -34,7 +34,9 @@ registerLocaleData(
     //   all: { firstValueConverter: 'date', displayFormat: 'medium', modelConverter: 'string-iso-datetime-with-zone' },
     // }),
     FormsModule,
-    NgDatepickerModule,
+    NgDatepickerModule.forRoot({
+      labels: { rangePresets: 'Quick select' },
+    }),
   ],
   providers: [
     {

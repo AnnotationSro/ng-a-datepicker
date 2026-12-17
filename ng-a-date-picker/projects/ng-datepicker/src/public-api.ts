@@ -1,10 +1,13 @@
 export * from './lib/ng-datepicker.module';
+export * from './lib/conf/ng-datepicker.conf';
+export * from './lib/conf/ng-datepicker.conf.token';
 export * from './lib/directives/ng-date/ng-date.directive';
 export * from './lib/directives/ng-date/ng-date.directive.api';
 export * from './lib/directives/ng-date-range/ng-date-range.directive';
 export * from './lib/directives/ng-date-range/ng-date-range.directive.api';
 export * from './lib/model/ng-date-public.model';
 export * from './lib/model/ng-date-range-public.model';
+export * from './lib/model/ng-date-range-presets';
 
 export * from './lib/converters/converter-api';
 

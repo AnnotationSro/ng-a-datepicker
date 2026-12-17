@@ -1,11 +1,36 @@
+<div class="showcase-layout">
+  <nav class="showcase-nav" aria-label="Showcase sections">
+    <button
+      type="button"
+      class="color-scheme-toggle"
+      [attr.aria-pressed]="isDark"
+      (click)="toggleColorScheme()"
+    >
+      <i class="fa-solid fa-moon" aria-hidden="true"></i>
+      Dark mode: {{ isDark ? 'on' : 'off' }}
+    </button>
+    <div class="showcase-nav__group" *ngFor="let group of navGroups">
+      <a class="showcase-nav__group-label" [href]="'#' + group.id">{{ group.label }}</a>
+      <a
+        class="showcase-nav__link"
+        *ngFor="let item of group.items"
+        [href]="'#' + item.id"
+        [class.is-active]="item.id === activeSectionId"
+        [attr.aria-current]="item.id === activeSectionId ? 'location' : null"
+        >{{ item.label }}</a>
+    </div>
+  </nav>
+
 <div class="showcase">
   <header class="showcase__header">
     <h1>ng-datepicker Showcase</h1>
-    <p class="showcase__subtitle">Live examples of the <code>[ngDate]</code> directive and its configuration options.</p>
+    <p class="showcase__subtitle">Live examples of the <code>[ngDate]</code> and <code>[ngDateRange]</code> directives - each one shown in the classic theme (left) and the modern theme (right).</p>
   </header>
 
-  <section class="card">
-    <h2 class="card__title">Format reference</h2>
+  <h2 class="showcase__group" id="overview">Overview</h2>
+
+  <section class="demo" id="format-reference">
+    <h2 class="demo__title">Format reference</h2>
     <div class="format-grid">
       <div class="format-grid__col">
         <div class="format-row"><span class="format-row__label">ISO</span><span class="format-row__value">{{ dt.toISOString() }}</span></div>
@@ -27,242 +52,490 @@
     </div>
   </section>
 
-  <section class="card">
-    <h2 class="card__title">Custom conf in component <span class="card__badge">minDate validation</span></h2>
-    <pre class="card__code">ngDateConf: NgDateConfig = {{ ngDateConf | json }}</pre>
+  <h2 class="showcase__group" id="single-date">Single date</h2>
 
-    <div class="example">
-      <input
-        type="text"
-        class="example__input"
-        [(ngModel)]="currentDateTime"
-        [ngDate]="ngDateConf"
-        #ngm1="ngModel"
-        [disabled]="disabled"
-        (change)="log($event)"
-        (ngModelChange)="logM($event)"
-        minDate="2020-01-01T00:00"
-      />
-      <button type="button" class="example__toggle-btn" (click)="disabled = !disabled">
-        {{ disabled ? 'Enable' : 'Disable' }}
-      </button>
-    </div>
+  <section class="demo" id="date-time">
+    <h2 class="demo__title">Date &amp; time <span class="demo__badge">custom conf, minDate validation, keyboard nav</span></h2>
+    <pre class="demo__code">ngDateConf: NgDateConfig = {{ ngDateConf | json }}</pre>
+    <p class="demo__hint">
+      Keyboard: ArrowDown opens the calendar (or starts navigating an open one), then arrow keys move, PageUp/PageDown change
+      month, Enter/Space picks, Escape closes. Typing into the input gives the keys back to the text.
+      <button type="button" class="example__toggle-btn" (click)="disabled = !disabled">{{ disabled ? 'Enable' : 'Disable' }}</button>
+    </p>
 
-    <div class="example__status">
-      <span class="status-pill">value: {{ currentDateTime }}</span>
-      <span class="status-pill" [class.status-pill--on]="ngm1.control.pristine">pristine</span>
-      <span class="status-pill" [class.status-pill--on]="ngm1.control.dirty">dirty</span>
-      <span class="status-pill" [class.status-pill--on]="ngm1.control.touched">touched</span>
-      <span class="status-pill" [class.status-pill--on]="ngm1.control.valid">valid</span>
-      <span class="status-pill" *ngIf="ngm1.control.errors">errors: {{ ngm1.control.errors | json }}</span>
-    </div>
-  </section>
-
-  <section class="card">
-    <h2 class="card__title">Time only <span class="card__badge">action buttons always on</span></h2>
-    <pre class="card__code">ngDateConf2: NgDateConfig = {{ ngDateConf2 | json }}</pre>
-
-    <div class="example">
-      <input
-        type="text"
-        class="example__input"
-        [(ngModel)]="currentDateTime2"
-        [ngDate]="ngDateConf2"
-        #ngm2="ngModel"
-        (change)="log($event)"
-        (ngModelChange)="logM($event)"
-      />
-    </div>
-
-    <div class="example__status">
-      <span class="status-pill">value: {{ currentDateTime2 }}</span>
-      <span class="status-pill" [class.status-pill--on]="ngm2.control.valid">valid</span>
-    </div>
-  </section>
-
-  <section class="card">
-    <h2 class="card__title">Default conf <span class="card__badge">from AppModule</span></h2>
-    <pre class="card__code">ngDate="shortDate"</pre>
-
-    <div class="example">
-      <input
-        type="text"
-        class="example__input"
-        [(ngModel)]="currentDateTime3"
-        #ngm3="ngModel"
-        ngDate="shortDate"
-        (change)="log($event)"
-        (ngModelChange)="logM($event)"
-      />
-    </div>
-
-    <div class="example__status">
-      <span class="status-pill">value: {{ currentDateTime3 }}</span>
-      <span class="status-pill" [class.status-pill--on]="ngm3.control.valid">valid</span>
-    </div>
-  </section>
-
-  <section class="card">
-    <h2 class="card__title">Seconds support</h2>
-    <pre class="card__code">displayFormat: 'dd.MM.yyyy HH:mm:ss'</pre>
-
-    <div class="example">
-      <input type="text" class="example__input" [(ngModel)]="currentDateTime4" [ngDate]="ngDateConfSeconds" #ngm4="ngModel" />
-    </div>
-
-    <div class="example__status">
-      <span class="status-pill">value: {{ currentDateTime4 }}</span>
-    </div>
-  </section>
-
-  <section class="card">
-    <h2 class="card__title">12h / AM-PM</h2>
-    <pre class="card__code">displayFormat: 'dd.MM.yyyy hh:mm a'</pre>
-
-    <div class="example">
-      <input type="text" class="example__input" [(ngModel)]="currentDateTime5" [ngDate]="ngDateConf12h" #ngm5="ngModel" />
-    </div>
-
-    <div class="example__status">
-      <span class="status-pill">value: {{ currentDateTime5 }}</span>
-    </div>
-  </section>
-
-  <section class="card">
-    <h2 class="card__title">Apply / Close action buttons</h2>
-    <pre class="card__code">[showActionButtons]="true"</pre>
-
-    <div class="example">
-      <input
-        type="text"
-        class="example__input"
-        [(ngModel)]="currentDateTime6"
-        [ngDate]="ngDateConfActionButtons"
-        [showActionButtons]="true"
-        #ngm6="ngModel"
-      />
-    </div>
-
-    <div class="example__status">
-      <span class="status-pill">value: {{ currentDateTime6 }}</span>
-    </div>
-  </section>
-
-  <section class="card">
-    <h2 class="card__title">appendTo <span class="card__badge">escapes overflow: hidden</span></h2>
-    <pre class="card__code">appendTo="body"</pre>
-
-    <div class="example">
-      <div class="clip-demo">
-        <input type="text" class="example__input" [(ngModel)]="currentDateTime7" [ngDate]="ngDateConfAppendTo" appendTo="body" #ngm7="ngModel" />
+    <div class="compare">
+      <div class="compare__col" *ngFor="let theme of themes">
+        <h3 class="compare__label">{{ themeLabels[theme] }}</h3>
+        <input
+          type="text"
+          class="example__input"
+          [(ngModel)]="values.dateTime[theme]"
+          [ngDate]="ngDateConf"
+          [modernTheme]="theme === 'modern'"
+          [disabled]="disabled"
+          minDate="2020-01-01T00:00:00"
+          (change)="log($event)"
+          (ngModelChange)="logM($event)"
+          #model="ngModel"
+        />
+        <div class="example__status">
+          <span class="status-pill">value: {{ values.dateTime[theme] }}</span>
+          <span class="status-pill" [class.status-pill--on]="model.control.pristine">pristine</span>
+          <span class="status-pill" [class.status-pill--on]="model.control.dirty">dirty</span>
+          <span class="status-pill" [class.status-pill--on]="model.control.touched">touched</span>
+          <span class="status-pill" [class.status-pill--on]="model.control.valid">valid</span>
+          <span class="status-pill" *ngIf="model.control.errors">errors: {{ model.control.errors | json }}</span>
+        </div>
       </div>
     </div>
+  </section>
 
-    <div class="example__status">
-      <span class="status-pill">value: {{ currentDateTime7 }}</span>
+  <section class="demo" id="default-conf">
+    <h2 class="demo__title">Default conf <span class="demo__badge">from AppModule</span></h2>
+    <pre class="demo__code">ngDate="shortDate"</pre>
+
+    <div class="compare">
+      <div class="compare__col" *ngFor="let theme of themes">
+        <h3 class="compare__label">{{ themeLabels[theme] }}</h3>
+        <input
+          type="text"
+          class="example__input"
+          [(ngModel)]="values.defaultConf[theme]"
+          ngDate="shortDate"
+          [modernTheme]="theme === 'modern'"
+        />
+        <div class="example__status">
+          <span class="status-pill">value: {{ values.defaultConf[theme] }}</span>
+        </div>
+      </div>
     </div>
   </section>
 
-  <section class="card">
-    <h2 class="card__title">Keyboard nav / a11y <span class="card__badge">Arrow keys, Enter, Escape, PageUp/Down</span></h2>
-    <pre class="card__code">Focus the input, press ArrowDown to open, arrow keys to move, Enter to pick, Escape to close</pre>
+  <section class="demo" id="time-only">
+    <h2 class="demo__title">Time only <span class="demo__badge">changes apply immediately, no action buttons</span></h2>
+    <pre class="demo__code">ngDateConfTime: NgDateConfig = {{ ngDateConfTime | json }}</pre>
 
-    <div class="example">
-      <input type="text" class="example__input" [(ngModel)]="currentDateTime" [ngDate]="ngDateConf" #ngm8="ngModel" />
+    <div class="compare">
+      <div class="compare__col" *ngFor="let theme of themes">
+        <h3 class="compare__label">{{ themeLabels[theme] }}</h3>
+        <input
+          type="text"
+          class="example__input"
+          [(ngModel)]="values.time[theme]"
+          [ngDate]="ngDateConfTime"
+          [modernTheme]="theme === 'modern'"
+        />
+        <div class="example__status">
+          <span class="status-pill">value: {{ values.time[theme] }}</span>
+        </div>
+      </div>
     </div>
   </section>
 
-  <section class="card">
-    <h2 class="card__title">Clearable <span class="card__badge">[clearable]="true"</span></h2>
-    <pre class="card__code">displayFormat: 'dd.MM.yyyy', clearable: true</pre>
+  <section class="demo" id="seconds">
+    <h2 class="demo__title">Seconds</h2>
+    <pre class="demo__code">displayFormat: 'dd.MM.yyyy HH:mm:ss'</pre>
 
-    <div class="example">
-      <input type="text" class="example__input" [(ngModel)]="currentDateTime8" [ngDate]="ngDateConfClearable" [clearable]="true" #ngm9="ngModel" />
-    </div>
-
-    <div class="example__status">
-      <span class="status-pill">value: {{ currentDateTime8 }}</span>
-    </div>
-  </section>
-
-  <section class="card">
-    <h2 class="card__title">Modern theme <span class="card__badge">[modernTheme]="true" - requires Bootstrap CSS</span></h2>
-    <pre class="card__code">displayFormat: 'dd.MM.yyyy hh:mm a', modernTheme: true, showActionButtons: true</pre>
-
-    <div class="example">
-      <input
-        type="text"
-        class="example__input"
-        [(ngModel)]="currentDateTime9"
-        [ngDate]="ngDateConfModern"
-        [modernTheme]="true"
-        [showActionButtons]="true"
-        [clearable]="true"
-        #ngm10="ngModel"
-      />
-    </div>
-
-    <div class="example__status">
-      <span class="status-pill">value: {{ currentDateTime9 }}</span>
+    <div class="compare">
+      <div class="compare__col" *ngFor="let theme of themes">
+        <h3 class="compare__label">{{ themeLabels[theme] }}</h3>
+        <input
+          type="text"
+          class="example__input"
+          [(ngModel)]="values.seconds[theme]"
+          [ngDate]="ngDateConfSeconds"
+          [modernTheme]="theme === 'modern'"
+        />
+        <div class="example__status">
+          <span class="status-pill">value: {{ values.seconds[theme] }}</span>
+        </div>
+      </div>
     </div>
   </section>
 
-  <section class="card">
-    <h2 class="card__title">Min / max date <span class="card__badge">[minDate] + [maxDate]</span></h2>
-    <pre class="card__code">minDate: {{ minDate10 | date: 'dd.MM.yyyy' }}, maxDate: {{ maxDate10 | date: 'dd.MM.yyyy' }}</pre>
+  <section class="demo" id="twelve-hour">
+    <h2 class="demo__title">12h / AM-PM</h2>
+    <pre class="demo__code">displayFormat: 'dd.MM.yyyy hh:mm a'</pre>
 
-    <div class="example">
-      <input
-        type="text"
-        class="example__input"
-        [(ngModel)]="currentDateTime10"
-        [ngDate]="ngDateConfMinMax"
-        [minDate]="minDate10"
-        [maxDate]="maxDate10"
-        #ngm13="ngModel"
-      />
-    </div>
-
-    <div class="example__status">
-      <span class="status-pill">value: {{ currentDateTime10 }}</span>
-      <span class="status-pill" [class.status-pill--on]="ngm13.control.valid">valid</span>
-    </div>
-  </section>
-
-  <section class="card">
-    <h2 class="card__title">Date range <span class="card__badge">[ngDateRange]</span></h2>
-    <pre class="card__code">displayFormat: 'dd.MM.yyyy'</pre>
-
-    <div class="example">
-      <input type="text" class="example__input" [(ngModel)]="dateRange" [ngDateRange]="ngDateRangeConf" [clearable]="true" #ngm11="ngModel" />
-    </div>
-
-    <div class="example__status">
-      <span class="status-pill">start: {{ dateRange?.start }}</span>
-      <span class="status-pill">end: {{ dateRange?.end }}</span>
+    <div class="compare">
+      <div class="compare__col" *ngFor="let theme of themes">
+        <h3 class="compare__label">{{ themeLabels[theme] }}</h3>
+        <input
+          type="text"
+          class="example__input"
+          [(ngModel)]="values.twelveHour[theme]"
+          [ngDate]="ngDateConf12h"
+          [modernTheme]="theme === 'modern'"
+        />
+        <div class="example__status">
+          <span class="status-pill">value: {{ values.twelveHour[theme] }}</span>
+        </div>
+      </div>
     </div>
   </section>
 
-  <section class="card">
-    <h2 class="card__title">Date range - modern theme <span class="card__badge">[ngDateRange] + [modernTheme]="true"</span></h2>
-    <pre class="card__code">displayFormat: 'dd.MM.yyyy', modernTheme: true, showActionButtons: true</pre>
+  <h2 class="showcase__group" id="popup-options">Popup options</h2>
 
-    <div class="example">
-      <input
-        type="text"
-        class="example__input"
-        [(ngModel)]="dateRangeModern"
-        [ngDateRange]="ngDateRangeConf"
-        [modernTheme]="true"
-        [showActionButtons]="true"
-        [clearable]="true"
-        #ngm12="ngModel"
-      />
-    </div>
+  <section class="demo" id="action-buttons">
+    <h2 class="demo__title">Apply / Close action buttons <span class="demo__badge">[showActionButtons]="true"</span></h2>
+    <pre class="demo__code">displayFormat: 'dd.MM.yyyy HH:mm', showActionButtons: true</pre>
 
-    <div class="example__status">
-      <span class="status-pill">start: {{ dateRangeModern?.start }}</span>
-      <span class="status-pill">end: {{ dateRangeModern?.end }}</span>
+    <div class="compare">
+      <div class="compare__col" *ngFor="let theme of themes">
+        <h3 class="compare__label">{{ themeLabels[theme] }}</h3>
+        <input
+          type="text"
+          class="example__input"
+          [(ngModel)]="values.actionButtons[theme]"
+          [ngDate]="ngDateConfDateTime"
+          [showActionButtons]="true"
+          [modernTheme]="theme === 'modern'"
+        />
+        <div class="example__status">
+          <span class="status-pill">value: {{ values.actionButtons[theme] }}</span>
+        </div>
+      </div>
     </div>
   </section>
+
+  <section class="demo" id="clearable">
+    <h2 class="demo__title">Clearable <span class="demo__badge">[clearable]="true"</span></h2>
+    <pre class="demo__code">displayFormat: 'dd.MM.yyyy', clearable: true</pre>
+
+    <div class="compare">
+      <div class="compare__col" *ngFor="let theme of themes">
+        <h3 class="compare__label">{{ themeLabels[theme] }}</h3>
+        <input
+          type="text"
+          class="example__input"
+          [(ngModel)]="values.clearable[theme]"
+          [ngDate]="ngDateConfDate"
+          [clearable]="true"
+          [modernTheme]="theme === 'modern'"
+        />
+        <div class="example__status">
+          <span class="status-pill">value: {{ values.clearable[theme] }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="demo" id="min-max">
+    <h2 class="demo__title">Min / max date <span class="demo__badge">[minDate] + [maxDate]</span></h2>
+    <pre class="demo__code">minDate: {{ minDate | date: 'dd.MM.yyyy' }}, maxDate: {{ maxDate | date: 'dd.MM.yyyy' }}</pre>
+
+    <div class="compare">
+      <div class="compare__col" *ngFor="let theme of themes">
+        <h3 class="compare__label">{{ themeLabels[theme] }}</h3>
+        <input
+          type="text"
+          class="example__input"
+          [(ngModel)]="values.minMax[theme]"
+          [ngDate]="ngDateConfDateTime"
+          [minDate]="minDate"
+          [maxDate]="maxDate"
+          [modernTheme]="theme === 'modern'"
+        />
+        <div class="example__status">
+          <span class="status-pill">value: {{ values.minMax[theme] }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="demo" id="append-to">
+    <h2 class="demo__title">appendTo <span class="demo__badge">escapes overflow: hidden</span></h2>
+    <pre class="demo__code">appendTo="body"</pre>
+
+    <div class="compare">
+      <div class="compare__col" *ngFor="let theme of themes">
+        <h3 class="compare__label">{{ themeLabels[theme] }}</h3>
+        <div class="clip-demo">
+          <input
+            type="text"
+            class="example__input"
+            [(ngModel)]="values.appendTo[theme]"
+            [ngDate]="ngDateConfDateTime"
+            appendTo="body"
+            [modernTheme]="theme === 'modern'"
+          />
+        </div>
+        <div class="example__status">
+          <span class="status-pill">value: {{ values.appendTo[theme] }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <h2 class="showcase__group" id="date-range">Date range</h2>
+
+  <section class="demo" id="range">
+    <h2 class="demo__title">Date range <span class="demo__badge">[ngDateRange]</span></h2>
+    <pre class="demo__code">displayFormat: 'dd.MM.yyyy', clearable: true</pre>
+
+    <div class="compare">
+      <div class="compare__col" *ngFor="let theme of themes">
+        <h3 class="compare__label">{{ themeLabels[theme] }}</h3>
+        <input
+          type="text"
+          class="example__input"
+          [(ngModel)]="values.range[theme]"
+          [ngDateRange]="ngDateRangeConf"
+          [clearable]="true"
+          [modernTheme]="theme === 'modern'"
+        />
+        <div class="example__status">
+          <span class="status-pill">start: {{ values.range[theme]?.start }}</span>
+          <span class="status-pill">end: {{ values.range[theme]?.end }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="demo" id="range-presets">
+    <h2 class="demo__title">Date range - quick presets <span class="demo__badge">[ngDateRange] + [presets]</span></h2>
+    <pre class="demo__code">presets: built-in ngDateRangePresets + a custom one keyed by an app enum ('Last quarter')
+minDate: {{ presetsMinDate | date: 'dd.MM.yyyy' }} - presets reaching further back are disabled</pre>
+
+    <div class="compare">
+      <div class="compare__col" *ngFor="let theme of themes">
+        <h3 class="compare__label">{{ themeLabels[theme] }}</h3>
+        <input
+          type="text"
+          class="example__input"
+          [(ngModel)]="values.rangePresets[theme]"
+          [ngDateRange]="ngDateRangeConf"
+          [presets]="rangePresets"
+          [minDate]="presetsMinDate"
+          [clearable]="true"
+          [modernTheme]="theme === 'modern'"
+          (presetSelected)="selectedPresetIds.rangePresets[theme] = $event"
+        />
+        <div class="example__status">
+          <span class="status-pill">start: {{ values.rangePresets[theme]?.start }}</span>
+          <span class="status-pill">end: {{ values.rangePresets[theme]?.end }}</span>
+          <span class="status-pill">presetSelected: {{ selectedPresetIds.rangePresets[theme] ?? '-' }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="demo" id="external-controls">
+    <h2 class="demo__title">External controls <span class="demo__badge">#picker="ngDateRange" + ngDateKeepOpen</span></h2>
+    <pre class="demo__code">showActionButtons: true - the buttons call picker.open() / selectPreset(id) / apply() / close()
+They carry the ngDateKeepOpen attribute, so clicking them doesn't count as a click outside the open popup.
+[showPresets]="false" hides the built-in presets column; selectPreset(id) keeps working.
+The presets heading comes from NgDatepickerModule.forRoot({{ '{' }} labels: {{ '{' }} rangePresets: 'Quick select' {{ '}' }} {{ '}' }}).</pre>
+
+    <div class="compare">
+      <div class="compare__col" *ngFor="let theme of themes">
+        <h3 class="compare__label">{{ themeLabels[theme] }}</h3>
+        <input
+          type="text"
+          class="example__input"
+          [(ngModel)]="values.externalControls[theme]"
+          [ngDateRange]="ngDateRangeConf"
+          [presets]="rangePresets"
+          [showPresets]="showBuiltInPresets"
+          [showActionButtons]="true"
+          [modernTheme]="theme === 'modern'"
+          (presetSelected)="selectedPresetIds.externalControls[theme] = $event"
+          #picker="ngDateRange"
+        />
+        <div class="example__actions">
+          <button type="button" class="example__toggle-btn" ngDateKeepOpen (click)="picker.open()">Open</button>
+          <button type="button" class="example__toggle-btn" ngDateKeepOpen (click)="picker.selectPreset('last-7-days')">Select "Last 7 days"</button>
+          <button type="button" class="example__toggle-btn" ngDateKeepOpen (click)="picker.apply()">Apply</button>
+          <button type="button" class="example__toggle-btn" ngDateKeepOpen (click)="picker.close()">Close</button>
+          <button type="button" class="example__toggle-btn" ngDateKeepOpen (click)="showBuiltInPresets = !showBuiltInPresets">
+            {{ showBuiltInPresets ? 'Hide' : 'Show' }} built-in presets
+          </button>
+        </div>
+        <div class="example__status">
+          <span class="status-pill">start: {{ values.externalControls[theme]?.start }}</span>
+          <span class="status-pill">end: {{ values.externalControls[theme]?.end }}</span>
+          <span class="status-pill">presetSelected: {{ selectedPresetIds.externalControls[theme] ?? '-' }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <h2 class="showcase__group" id="inline">Inline</h2>
+
+  <section class="demo" id="inline-calendar">
+    <h2 class="demo__title">Inline calendar <span class="demo__badge">[inline]="true"</span></h2>
+    <pre class="demo__code">displayFormat: 'dd.MM.yyyy', inline: true, clearable: true</pre>
+
+    <div class="compare">
+      <div class="compare__col" *ngFor="let theme of themes">
+        <h3 class="compare__label">{{ themeLabels[theme] }}</h3>
+        <input
+          type="text"
+          class="example__input"
+          [(ngModel)]="values.inline[theme]"
+          [ngDate]="ngDateConfDate"
+          [inline]="true"
+          [clearable]="true"
+          [modernTheme]="theme === 'modern'"
+        />
+        <div class="example__status">
+          <span class="status-pill">value: {{ values.inline[theme] }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="demo" id="inline-range">
+    <h2 class="demo__title">Inline date range <span class="demo__badge">[ngDateRange] + [inline]="true"</span></h2>
+    <pre class="demo__code">displayFormat: 'dd.MM.yyyy', inline: true, clearable: true</pre>
+
+    <div class="compare">
+      <div class="compare__col" *ngFor="let theme of themes">
+        <h3 class="compare__label">{{ themeLabels[theme] }}</h3>
+        <input
+          type="text"
+          class="example__input"
+          [(ngModel)]="values.inlineRange[theme]"
+          [ngDateRange]="ngDateRangeConf"
+          [inline]="true"
+          [clearable]="true"
+          [modernTheme]="theme === 'modern'"
+        />
+        <div class="example__status">
+          <span class="status-pill">start: {{ values.inlineRange[theme]?.start }}</span>
+          <span class="status-pill">end: {{ values.inlineRange[theme]?.end }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="demo" id="inline-time">
+    <h2 class="demo__title">Inline time picker <span class="demo__badge">[inline]="true" with a time-only format</span></h2>
+    <pre class="demo__code">displayFormat: 'HH:mm', inline: true - changes are written immediately</pre>
+
+    <div class="compare">
+      <div class="compare__col" *ngFor="let theme of themes">
+        <h3 class="compare__label">{{ themeLabels[theme] }}</h3>
+        <input
+          type="text"
+          class="example__input"
+          [(ngModel)]="values.inlineTime[theme]"
+          [ngDate]="ngDateConfTime"
+          [inline]="true"
+          [modernTheme]="theme === 'modern'"
+        />
+        <div class="example__status">
+          <span class="status-pill">value: {{ values.inlineTime[theme] }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <h2 class="showcase__group" id="multiple-months">Multiple months</h2>
+
+  <section class="demo" id="two-months">
+    <h2 class="demo__title">Two months <span class="demo__badge">[months]="2"</span></h2>
+    <pre class="demo__code">displayFormat: 'dd.MM.yyyy', months: 2</pre>
+
+    <div class="compare">
+      <div class="compare__col" *ngFor="let theme of themes">
+        <h3 class="compare__label">{{ themeLabels[theme] }}</h3>
+        <input
+          type="text"
+          class="example__input"
+          [(ngModel)]="values.twoMonths[theme]"
+          [ngDate]="ngDateConfDate"
+          [months]="2"
+          [modernTheme]="theme === 'modern'"
+        />
+        <div class="example__status">
+          <span class="status-pill">value: {{ values.twoMonths[theme] }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="demo" id="range-two-months">
+    <h2 class="demo__title">Date range - two months <span class="demo__badge">[ngDateRange] + [months]="2"</span></h2>
+    <pre class="demo__code">displayFormat: 'dd.MM.yyyy', months: 2, clearable: true</pre>
+
+    <div class="compare">
+      <div class="compare__col" *ngFor="let theme of themes">
+        <h3 class="compare__label">{{ themeLabels[theme] }}</h3>
+        <input
+          type="text"
+          class="example__input"
+          [(ngModel)]="values.rangeTwoMonths[theme]"
+          [ngDateRange]="ngDateRangeConf"
+          [months]="2"
+          [clearable]="true"
+          [modernTheme]="theme === 'modern'"
+        />
+        <div class="example__status">
+          <span class="status-pill">start: {{ values.rangeTwoMonths[theme]?.start }}</span>
+          <span class="status-pill">end: {{ values.rangeTwoMonths[theme]?.end }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="demo" id="inline-range-two-months">
+    <h2 class="demo__title">Inline date range - two months <span class="demo__badge">[ngDateRange] + [inline]="true" + [months]="2"</span></h2>
+    <pre class="demo__code">displayFormat: 'dd.MM.yyyy', inline: true, months: 2</pre>
+
+    <div class="compare compare--stacked">
+      <div class="compare__col" *ngFor="let theme of themes">
+        <h3 class="compare__label">{{ themeLabels[theme] }}</h3>
+        <input
+          type="text"
+          class="example__input"
+          [(ngModel)]="values.inlineRangeTwoMonths[theme]"
+          [ngDateRange]="ngDateRangeConf"
+          [inline]="true"
+          [months]="2"
+          [modernTheme]="theme === 'modern'"
+        />
+        <div class="example__status">
+          <span class="status-pill">start: {{ values.inlineRangeTwoMonths[theme]?.start }}</span>
+          <span class="status-pill">end: {{ values.inlineRangeTwoMonths[theme]?.end }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="demo" id="inline-range-presets">
+    <h2 class="demo__title">Inline date range - presets, two months <span class="demo__badge">[presets] + [inline]="true" + [months]="2" + external controls</span></h2>
+    <pre class="demo__code">presets, inline: true, months: 2, showActionButtons: true - on narrow screens the presets move above the calendar
+The buttons below the calendar call picker.selectPreset(id) / picker.apply() / picker.close() via #picker="ngDateRange"</pre>
+
+    <div class="compare compare--stacked">
+      <div class="compare__col" *ngFor="let theme of themes">
+        <h3 class="compare__label">{{ themeLabels[theme] }}</h3>
+        <input
+          type="text"
+          class="example__input"
+          [(ngModel)]="values.inlineRangePresets[theme]"
+          [ngDateRange]="ngDateRangeConf"
+          [presets]="rangePresets"
+          [inline]="true"
+          [months]="2"
+          [showActionButtons]="true"
+          [modernTheme]="theme === 'modern'"
+          (presetSelected)="selectedPresetIds.inlineRangePresets[theme] = $event"
+          #picker="ngDateRange"
+        />
+        <div class="example__actions">
+          <button type="button" class="example__toggle-btn" (click)="picker.selectPreset('last-7-days')">Select "Last 7 days"</button>
+          <button type="button" class="example__toggle-btn" (click)="picker.apply()">Apply</button>
+          <button type="button" class="example__toggle-btn" (click)="picker.close()">Close</button>
+        </div>
+        <div class="example__status">
+          <span class="status-pill">start: {{ values.inlineRangePresets[theme]?.start }}</span>
+          <span class="status-pill">end: {{ values.inlineRangePresets[theme]?.end }}</span>
+          <span class="status-pill">presetSelected: {{ selectedPresetIds.inlineRangePresets[theme] ?? '-' }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
 </div>

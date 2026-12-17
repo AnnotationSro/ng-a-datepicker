@@ -8,7 +8,7 @@ import { HtmlValueConfig } from '../../model/ng-date-public.model';
 import { ParseService } from '../../services/parse.service';
 import { WeekDay } from '../../ng-datepicker.module';
 import { getWeekStartByLocale } from 'weekstart';
-import { PositionedPopupBase } from './positioned-popup-base.component';
+import { popupUtils, PositionedPopupBase } from './positioned-popup-base.component';
 
 /**
  * Shared interaction logic for the popup, independent of which visual theme (template) is used.
@@ -34,12 +34,16 @@ export abstract class PopupBaseComponent extends PositionedPopupBase<NgDateDirec
   }
 
   public isOpen = false;
-  public days: CalendarDay[];
+  public monthViews: MonthView[] = [];
+  /** First displayed month. Not always `val`'s month: with several months shown, `val` can sit in a later one. */
+  public viewMonth: Date;
   public localizedDays: string[];
 
   public focusedDate: Date;
 
   private pendingCommit = false;
+  /** Which of the displayed months `val` falls in; keeps the view still when a day in a later month is picked. */
+  private viewMonthOffset = 0;
 
   private firstDayOfWeek: WeekDay;
 
@@ -73,14 +77,23 @@ export abstract class PopupBaseComponent extends PositionedPopupBase<NgDateDirec
 
   ngOnInit(): void {
     this.localizeComponent();
+
+    if (this.inline) {
+      // Arrow-key calendar navigation is left out inline: it would take the arrow keys away from editing the input text.
+      this.isOpen = true;
+      this.position = 'inline';
+      this.syncFromInput();
+      return;
+    }
+
     this.ngDateDirective.addEventListenerToInput('pointerup', this.onInputTouch);
-    this.ngDateDirective.addEventListenerToInput('keydown', this.onInputKeydown);
+    this.addKeyboardListeners(this.onInputKeydown);
     this.movePopupIfAppended();
   }
 
   ngOnDestroy() {
     this.ngDateDirective.removeEventListenerFromInput('pointerup', this.onInputTouch);
-    this.ngDateDirective.removeEventListenerFromInput('keydown', this.onInputKeydown);
+    this.removeKeyboardListeners(this.onInputKeydown);
     document.removeEventListener('pointerdown', this.onFocusOut);
     super.ngOnDestroy();
   }
@@ -147,13 +160,6 @@ export abstract class PopupBaseComponent extends PositionedPopupBase<NgDateDirec
     this.config.minutes = types.includes(DateType.Minutes);
     this.config.seconds = types.includes(DateType.Seconds);
     this.config.dayPeriod = this.config.hours === '12';
-
-    // A time-only picker has no calendar day to click to close itself, so without action
-    // buttons the popup could only ever be dismissed by clicking outside of it.
-    const isTimeOnly = !this.config.year && !this.config.month && !this.config.date && this.config.hours !== 'off';
-    if (isTimeOnly) {
-      this.showActionButtons = true;
-    }
   }
 
   private readDays() {
@@ -164,7 +170,14 @@ export abstract class PopupBaseComponent extends PositionedPopupBase<NgDateDirec
     //   this.val = this.minDate;
     // }
 
-    this.days = calendarUtils.createCalendar(this.val.getFullYear(), this.val.getMonth(), this.firstDayOfWeek);
+    this.viewMonth = calendarUtils.addMonths(this.val, -this.viewMonthOffset);
+    this.monthViews = calendarUtils.createMonthViews(this.viewMonth, this.monthCount, this.firstDayOfWeek);
+  }
+
+  /** Keeps the displayed months where they are if `date` is among them, otherwise starts them at `date`'s month. */
+  private alignViewTo(date: Date): void {
+    const offset = this.viewMonth ? calendarUtils.monthsBetween(this.viewMonth, date) : -1;
+    this.viewMonthOffset = offset >= 0 && offset < this.monthCount ? offset : 0;
   }
 
   /// ///////////////////////////////////
@@ -173,12 +186,8 @@ export abstract class PopupBaseComponent extends PositionedPopupBase<NgDateDirec
   private onInputTouch = () => {
     document.removeEventListener('pointerdown', this.onFocusOut);
 
-    this.pendingCommit = false;
-    this.realVal = this.getClosestAllowedDate(this.ngDateDirective.readValue().dtValue);
-    this.val = this.realVal;
-    this.focusedDate = this.realVal || this._today;
-
-    this.readDays();
+    this.syncFromInput();
+    this.keyboardNavigation = false;
     this.isOpen = true;
     this.ngDateDirective.setAriaExpanded(true);
     this.updateAriaActiveDescendant();
@@ -188,18 +197,30 @@ export abstract class PopupBaseComponent extends PositionedPopupBase<NgDateDirec
     // alone - that only worked by coincidence for plain block-flow markup, and broke (shifted by
     // the input's own width) whenever the input sat inside a flex/grid/inline parent, since the
     // wrapper is a DOM sibling that gets its own slot in those layout modes.
-    this.position = (<unknown>'bottom-hidden') as any; // reset position, avoid a flash before measuring
-    setTimeout(() => {
-      // wait for render
-      this.recomputePosition();
-    });
+    this.positionAfterRender();
     this.addPositionListeners();
 
     document.addEventListener('pointerdown', this.onFocusOut);
   };
 
+  /** Discards anything staged and shows the input's current value. */
+  syncFromInput(): void {
+    this.pendingCommit = false;
+    this.realVal = this.getClosestAllowedDate(this.ngDateDirective.readValue().dtValue);
+    this.val = this.realVal;
+    this.focusedDate = this.realVal || this._today;
+    this.alignViewTo(this.val);
+    this.readDays();
+  }
+
   private closePopupInternal(): void {
+    if (this.inline) {
+      this.ngDateDirective.onTouched();
+      return;
+    }
+
     this.isOpen = false;
+    this.keyboardNavigation = false;
     this.ngDateDirective.setAriaExpanded(false);
     this.ngDateDirective.setAriaActiveDescendant(null);
     this.removePositionListeners();
@@ -207,8 +228,8 @@ export abstract class PopupBaseComponent extends PositionedPopupBase<NgDateDirec
     this.ngDateDirective.onTouched();
   }
 
-  private updateAriaActiveDescendant(): void {
-    if (!this.focusedDate || !this.popupId) {
+  protected updateAriaActiveDescendant(): void {
+    if (!this.keyboardNavigation || !this.focusedDate || !this.popupId) {
       this.ngDateDirective.setAriaActiveDescendant(null);
       return;
     }
@@ -231,8 +252,7 @@ export abstract class PopupBaseComponent extends PositionedPopupBase<NgDateDirec
   };
 
   private onFocusOut = (e: Event) => {
-    const inPopup = e.composedPath().some((element) => (element as HTMLElement).classList?.contains('ng-date-popup'));
-    if (inPopup) {
+    if (popupUtils.isInsidePopupOrKeepOpen(e)) {
       return;
     }
 
@@ -252,6 +272,13 @@ export abstract class PopupBaseComponent extends PositionedPopupBase<NgDateDirec
       this.ngDateDirective.changeValue(this.val);
       this.realVal = this.ngDateDirective.readValue().dtValue;
       this.val = this.realVal;
+    }
+  }
+
+  /** Opens the popup as if the input was clicked; no-op for an inline calendar, which is always open. */
+  open(): void {
+    if (!this.inline && !this.isOpen) {
+      this.onInputTouch();
     }
   }
 
@@ -276,8 +303,9 @@ export abstract class PopupBaseComponent extends PositionedPopupBase<NgDateDirec
   // Handle user interaction with popup
   /// ///////////////////////////////////
   setYear($event: number) {
+    const yearDelta = $event - this.viewMonth.getFullYear();
     this.val.setDate(1);
-    this.val.setFullYear($event);
+    this.val.setFullYear(this.val.getFullYear() + yearDelta);
 
     // date pipe is 'pure'
     this.val = this.getClosestAllowedDate(this.val);
@@ -291,6 +319,7 @@ export abstract class PopupBaseComponent extends PositionedPopupBase<NgDateDirec
     $event.setSeconds(this.val.getSeconds());
     $event.setMilliseconds(this.val.getMilliseconds());
 
+    this.alignViewTo($event);
     this.val = new Date($event.getTime());
     this.val.setFullYear($event.getFullYear());
 
@@ -432,7 +461,7 @@ export abstract class PopupBaseComponent extends PositionedPopupBase<NgDateDirec
   }
 
   isFocused(date: Date): boolean {
-    return !!this.focusedDate && this.focusedDate.toLocaleDateString() === date.toLocaleDateString();
+    return this.keyboardNavigation && !!this.focusedDate && this.focusedDate.toLocaleDateString() === date.toLocaleDateString();
   }
 
   private onInputKeydown = (e: KeyboardEvent) => {
@@ -440,60 +469,65 @@ export abstract class PopupBaseComponent extends PositionedPopupBase<NgDateDirec
       if (e.key === 'ArrowDown') {
         e.preventDefault();
         this.onInputTouch();
+        this.setKeyboardNavigation(this.config.date);
       }
       return;
     }
 
+    if (e.key === 'ArrowDown' && !this.keyboardNavigation && this.config.date) {
+      e.preventDefault();
+      this.setKeyboardNavigation(true);
+      return;
+    }
+
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (this.showActionButtons && this.pendingCommit) {
+        this.closePopup();
+      } else {
+        this.closePopupInternal();
+      }
+      return;
+    }
+
+    if (!this.keyboardNavigation || !this.config.date) {
+      return;
+    }
+
     switch (e.key) {
-      case 'Escape':
-        e.preventDefault();
-        if (this.showActionButtons && this.pendingCommit) {
-          this.closePopup();
-        } else {
-          this.closePopupInternal();
-        }
-        break;
       case 'ArrowLeft':
-        if (this.config.date) {
-          e.preventDefault();
-          this.moveFocusedDate(-1);
-        }
+        e.preventDefault();
+        this.moveFocusedDate(-1);
         break;
       case 'ArrowRight':
-        if (this.config.date) {
-          e.preventDefault();
-          this.moveFocusedDate(1);
-        }
+        e.preventDefault();
+        this.moveFocusedDate(1);
         break;
       case 'ArrowUp':
-        if (this.config.date) {
-          e.preventDefault();
-          this.moveFocusedDate(-7);
-        }
+        e.preventDefault();
+        this.moveFocusedDate(-7);
         break;
       case 'ArrowDown':
-        if (this.config.date) {
-          e.preventDefault();
-          this.moveFocusedDate(7);
-        }
+        e.preventDefault();
+        this.moveFocusedDate(7);
         break;
       case 'PageUp':
-        if (this.config.date && !this.wouldBeOutOfBounds(false)) {
+        if (!this.wouldBeOutOfBounds(false)) {
           e.preventDefault();
           this.removeMonth();
-          this.clampFocusedDateIntoView();
+          this.shiftFocusedDateByMonths(-1);
         }
         break;
       case 'PageDown':
-        if (this.config.date && !this.wouldBeOutOfBounds(true)) {
+        if (!this.wouldBeOutOfBounds(true)) {
           e.preventDefault();
           this.addMonth();
-          this.clampFocusedDateIntoView();
+          this.shiftFocusedDateByMonths(1);
         }
         break;
       case 'Enter':
       case ' ':
-        if (this.config.date && !this.isOutOfBounds(this.focusedDate)) {
+        if (!this.isOutOfBounds(this.focusedDate)) {
           e.preventDefault();
           this.setDate(new Date(this.focusedDate));
         }
@@ -509,7 +543,10 @@ export abstract class PopupBaseComponent extends PositionedPopupBase<NgDateDirec
 
     this.focusedDate = candidate;
 
-    if (candidate.getMonth() !== this.val.getMonth() || candidate.getFullYear() !== this.val.getFullYear()) {
+    const offset = calendarUtils.monthsBetween(this.viewMonth, candidate);
+    if (offset < 0 || offset >= this.monthCount) {
+      // scroll the view just far enough: the candidate becomes the first or the last displayed month
+      this.viewMonthOffset = offset < 0 ? 0 : this.monthCount - 1;
       this.val.setDate(1);
       this.val.setFullYear(candidate.getFullYear());
       this.val.setMonth(candidate.getMonth());
@@ -519,11 +556,8 @@ export abstract class PopupBaseComponent extends PositionedPopupBase<NgDateDirec
     this.updateAriaActiveDescendant();
   }
 
-  private clampFocusedDateIntoView(): void {
-    const lastDayOfMonth = new Date(this.val.getFullYear(), this.val.getMonth() + 1, 0).getDate();
-    const day = Math.min(this.focusedDate.getDate(), lastDayOfMonth);
-
-    this.focusedDate = new Date(this.val.getFullYear(), this.val.getMonth(), day);
+  private shiftFocusedDateByMonths(delta: number): void {
+    this.focusedDate = calendarUtils.shiftByMonths(this.focusedDate, delta);
     this.updateAriaActiveDescendant();
   }
 
@@ -541,12 +575,13 @@ export abstract class PopupBaseComponent extends PositionedPopupBase<NgDateDirec
 
   wouldBeOutOfBounds(isAdd: boolean) {
     const tmp = new Date(this.val);
+    tmp.setDate(1);
+    tmp.setMonth(tmp.getMonth() - this.viewMonthOffset);
 
     if (!isAdd) {
       tmp.setDate(0);
     } else {
-      tmp.setDate(1);
-      tmp.setMonth(tmp.getMonth() + 1);
+      tmp.setMonth(tmp.getMonth() + this.monthCount);
     }
 
     return this.isOutOfBounds(tmp);
@@ -554,6 +589,24 @@ export abstract class PopupBaseComponent extends PositionedPopupBase<NgDateDirec
 }
 
 export const calendarUtils = {
+  /** First day of the month `delta` months away from `date`'s month. */
+  addMonths: (date: Date, delta: number): Date => new Date(date.getFullYear(), date.getMonth() + delta, 1),
+
+  monthsBetween: (from: Date, to: Date): number => (to.getFullYear() - from.getFullYear()) * 12 + to.getMonth() - from.getMonth(),
+
+  /** Same day `delta` months away, clamped to the target month's length (31.1. + 1 month -> 28./29.2.). */
+  shiftByMonths: (date: Date, delta: number): Date => {
+    const target = new Date(date.getFullYear(), date.getMonth() + delta, 1);
+    const lastDayOfTarget = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+    return new Date(target.getFullYear(), target.getMonth(), Math.min(date.getDate(), lastDayOfTarget));
+  },
+
+  createMonthViews: (firstMonth: Date, count: number, firstDayOfWeek: WeekDay): MonthView[] =>
+    Array.from({ length: count }, (_, index) => {
+      const month = calendarUtils.addMonths(firstMonth, index);
+      return { month, days: calendarUtils.createCalendar(month.getFullYear(), month.getMonth(), firstDayOfWeek) };
+    }),
+
   // months are 0 based!!! (january = 0)
   createCalendar: (year: number, month: number, firstDayOfWeek: WeekDay) => {
     const days: CalendarDay[] = [];
@@ -602,6 +655,11 @@ export const calendarUtils = {
     return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
   },
 };
+
+export interface MonthView {
+  month: Date;
+  days: CalendarDay[];
+}
 
 export interface CalendarDay {
   day: number;

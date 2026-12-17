@@ -4,7 +4,11 @@
     class="ng-date-popup ng-date-popup--modern-panel position-{{ position }}"
     [style.left.px]="popupLeft"
     [style.top.px]="popupTop"
-    role="dialog"
+    [class.ng-date-popup--disabled]="isDisabled"
+    [class.ng-date-popup--multi-month]="monthCount > 1"
+    [ngClass]="'ng-date-popup--months-' + monthCount"
+    [style.--ng-date-month-count]="monthCount"
+    [attr.role]="inline ? null : 'dialog'"
     aria-label="Choose date"
     *ngIf="isOpen"
   >
@@ -19,13 +23,13 @@
         <span class="fas fa-chevron-left"></span>
       </button>
 
-      <span class="ng-date-popup--modern-month" *ngIf="config.month">{{ val | date: 'LLLL' }}</span>
+      <span class="ng-date-popup--modern-month" *ngIf="config.month">{{ viewMonth | date : 'LLLL' }}</span>
 
       <input
         type="number"
         class="form-control form-control-sm ng-date-popup--modern-year-input"
         *ngIf="config.year"
-        [ngModel]="val.getFullYear()"
+        [ngModel]="viewMonth.getFullYear()"
         (ngModelChange)="setYear($event)"
       />
 
@@ -40,34 +44,45 @@
       </button>
     </div>
 
-    <ng-container *ngIf="config.date">
-      <div class="ng-date-popup--modern-weekdays">
-        <span *ngFor="let day of localizedDays">{{ day }}</span>
-      </div>
+    <div class="ng-date-popup--months" *ngIf="config.date">
+      <div class="ng-date-popup--month-view" *ngFor="let view of monthViews">
+        <div class="ng-date-popup--month-caption" *ngIf="monthCount > 1">{{ view.month | date : 'LLLL y' }}</div>
 
-      <div class="ng-date-popup--modern-grid" role="grid">
-        <button
-          *ngFor="let day of days"
-          type="button"
-          [id]="popupId + '-day-' + day.date.getTime()"
-          class="btn ng-date-popup--modern-day"
-          [class.btn-active]="compareDate(day.date)"
-          [class.ng-date-popup--date-active]="compareDate(day.date)"
-          [class.ng-date-popup--modern-day-outside]="!day.currentMonth"
-          [class.ng-date-popup--modern-day-focused]="isFocused(day.date)"
-          role="gridcell"
-          [attr.aria-selected]="compareDate(day.date)"
-          [attr.aria-disabled]="isOutOfBounds(day.date)"
-          [attr.aria-label]="day.date | date: 'fullDate'"
-          [disabled]="isOutOfBounds(day.date)"
-          (click)="setDate(day.date)"
-        >
-          {{ day.day }}
-        </button>
-      </div>
-    </ng-container>
+        <div class="ng-date-popup--modern-weekdays">
+          <span *ngFor="let day of localizedDays">{{ day }}</span>
+        </div>
 
-    <div class="ng-date-popup--modern-separator" *ngIf="config.date && (config.minutes || config.hours !== 'off' || config.seconds)"></div>
+        <div class="ng-date-popup--modern-grid" role="grid">
+          <ng-container *ngFor="let day of view.days">
+            <!-- with several months, days spilling over from a neighbouring month are left blank: that month shows them itself -->
+            <span *ngIf="!day.currentMonth && monthCount > 1" aria-hidden="true"></span>
+            <button
+              *ngIf="day.currentMonth || monthCount === 1"
+              type="button"
+              [id]="popupId + '-day-' + day.date.getTime()"
+              class="btn ng-date-popup--modern-day"
+              [class.btn-active]="compareDate(day.date)"
+              [class.ng-date-popup--date-active]="compareDate(day.date)"
+              [class.ng-date-popup--modern-day-outside]="!day.currentMonth"
+              [class.ng-date-popup--modern-day-focused]="isFocused(day.date)"
+              role="gridcell"
+              [attr.aria-selected]="compareDate(day.date)"
+              [attr.aria-disabled]="isOutOfBounds(day.date)"
+              [attr.aria-label]="day.date | date : 'fullDate'"
+              [disabled]="isOutOfBounds(day.date)"
+              (click)="setDate(day.date)"
+            >
+              {{ day.day }}
+            </button>
+          </ng-container>
+        </div>
+      </div>
+    </div>
+
+    <div
+      class="ng-date-popup--modern-separator"
+      *ngIf="config.date && (config.minutes || config.hours !== 'off' || config.seconds)"
+    ></div>
 
     <div class="ng-date-popup--modern-time" *ngIf="config.minutes || config.hours !== 'off' || config.seconds">
       <input
